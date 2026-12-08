@@ -52,6 +52,9 @@ class ShieldRequirement:
     pt: str              # full FRET past-time formula
     body: str            # per-step formula given to Copilot
     fallback: fb.Fallback
+    guard: str | None = None   # for high-priority A -> B requirements: Copilot formula !A
+                               # (its trigger fires whenever A holds, so the fallback is enforced
+                               #  even if a lower-priority fallback would break this requirement)
 
 
 def _env() -> dict:
@@ -65,15 +68,19 @@ def collect(spec: dict, reqids: list[str] | None = None) -> list[ShieldRequireme
     if reqids is not None:
         reqs = [r for r in reqs if r.reqid in reqids]
     formal = fret.formalize([r.fulltext for r in reqs])
+    priority = set(spec.get("shield_priority", []))
     out = []
     for r, f in zip(reqs, formal):
         if not f["ok"]:
             continue
         e = ptltl.parse(f["pt"])
         body = ptltl.invariant_body(e)
-        out.append(ShieldRequirement(r.reqid, r.fulltext, f["pt"],
-                                     ptltl.to_smv(body if body is not None else e),
-                                     fb.derive(r.reqid, r.fulltext, spec["outputs"])))
+        b = body if body is not None else e
+        fbk = fb.derive(r.reqid, r.fulltext, spec["outputs"])
+        guard = None
+        if r.reqid in priority and b.op == "->" and fbk.actions:
+            guard = ptltl.to_smv(ptltl.Expr("!", (b.args[0],)))
+        out.append(ShieldRequirement(r.reqid, r.fulltext, f["pt"], ptltl.to_smv(b), fbk, guard))
     return out
 
 
@@ -89,7 +96,9 @@ def fcs_json(spec: dict, reqs: list[ShieldRequirement]) -> dict:
         "Internal_variables": [],
         "Other_variables": variables,
         "Requirements": [{"name": c_name(r.reqid), "fretish": r.fretish, "ptLTL": r.body}
-                         for r in reqs],
+                         for r in reqs]
+                        + [{"name": c_name(r.reqid) + "_G", "fretish": f"trigger guard of {r.reqid}",
+                            "ptLTL": r.guard} for r in reqs if r.guard],
     }}
 
 
@@ -121,17 +130,23 @@ def generate_shield_c(spec: dict, reqs: list[ShieldRequirement]) -> str:
     lines += ["", f"const char *shield_req_ids[SHIELD_NREQ] = {{"
               + ", ".join(f'"{r.reqid}"' for r in reqs) + "};",
               "bool shield_fired[SHIELD_NREQ];",
+              "static bool shield_guard[SHIELD_NREQ];",
               "bool shield_has_fallback[SHIELD_NREQ] = {"
               + ", ".join("true" if r.fallback.actions else "false" for r in reqs) + "};",
               "", "/* Copilot trigger handlers: called by step() when a requirement is violated */"]
     for i, r in enumerate(reqs):
         lines.append(f"void {handler_name(r.reqid)}(void) {{ shield_fired[{i}] = true; }}")
+    lines.append("/* Guard handlers: the trigger of a high-priority requirement is active */")
+    for i, r in enumerate(reqs):
+        if r.guard:
+            lines.append(f"void {handler_name(r.reqid)}_G(void) {{ shield_guard[{i}] = true; }}")
 
     lines += ["",
               f"int shield_step(const {ctl['inputs_type']} *in, const {ctl['outputs_type']} *cand,",
               f"                {ctl['outputs_type']} *out)",
               "{",
-              "    memset(shield_fired, 0, sizeof shield_fired);"]
+              "    memset(shield_fired, 0, sizeof shield_fired);",
+              "    memset(shield_guard, 0, sizeof shield_guard);"]
     for v in spec["inputs"]:
         lines.append(f"    {v} = in->{v};")
     for v in spec["outputs"]:
@@ -141,10 +156,13 @@ def generate_shield_c(spec: dict, reqs: list[ShieldRequirement]) -> str:
               "    int n = 0;"]
     for i in order:
         r = reqs[i]
-        lines.append(f"    if (shield_fired[{i}]) {{ n++;   /* {r.reqid} */")
-        for a in r.fallback.actions:
-            lines.append("        " + a.c_code("(*out)"))
-        lines.append("    }")
+        lines.append(f"    if (shield_fired[{i}]) n++;   /* {r.reqid} */")
+        cond = f"shield_fired[{i}] || shield_guard[{i}]" if r.guard else f"shield_fired[{i}]"
+        if r.fallback.actions:
+            lines.append(f"    if ({cond}) {{")
+            for a in r.fallback.actions:
+                lines.append("        " + a.c_code("(*out)"))
+            lines.append("    }")
     lines += ["    return n;", "}"]
     return "\n".join(lines) + "\n"
 
@@ -232,10 +250,17 @@ def generate_monitors(spec: dict, reqs: list[ShieldRequirement], out_dir: Path) 
         raise RuntimeError(f"Ogma not built ({OGMA} missing). Run tools/build_ogma.ps1")
     out_dir.mkdir(parents=True, exist_ok=True)
     fcs = out_dir / "fcs.json"
-    fcs.write_text(json.dumps(fcs_json(spec, reqs), indent=2), encoding="utf-8")
+    new_fcs = json.dumps(fcs_json(spec, reqs), indent=2)
     copilot_dir = out_dir / "copilot"
+    # reuse monitors when the requirements did not change
+    if (fcs.exists() and fcs.read_text(encoding="utf-8") == new_fcs
+            and (copilot_dir / "monitor.c").exists()):
+        return copilot_dir
+    fcs.write_text(new_fcs, encoding="utf-8")
     if copilot_dir.exists():
-        shutil.rmtree(copilot_dir)
+        # empty the folder instead of removing it (a shell or editor may hold the folder open)
+        for p in copilot_dir.iterdir():
+            shutil.rmtree(p) if p.is_dir() else p.unlink()
     run([str(OGMA), "standalone", "--input-file", str(fcs), "--input-format", "fcs",
          "--prop-format", "smv", "--target-dir", str(copilot_dir), "--target-file-name", "monitor"],
         cwd=out_dir)
