@@ -1,0 +1,578 @@
+"""VeriShield engineer dashboard (local, offline).
+
+Run from the project folder:
+    .venv\\Scripts\\streamlit run dashboard/app.py
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import re
+import shutil
+import sys
+from datetime import datetime
+from pathlib import Path
+
+import pandas as pd
+import streamlit as st
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from srs2fret import converter, dataset, fret, fretish  # noqa: E402
+from srs2fret.dataset import Variable  # noqa: E402
+
+DATA = ROOT / "data"
+ACCEPTED = DATA / "accepted_requirements.json"
+AUDIT = DATA / "audit.jsonl"
+RESULTS = ROOT / "eval" / "results"
+TARGETS = ROOT / "targets"
+
+st.set_page_config(page_title="VeriShield", page_icon=":material/shield:", layout="wide")
+
+# ================================================================ style (neutral palette)
+
+INK, MUTED, LINE, PANEL, ACCENT = "#1F2933", "#6B7280", "#E5E7EB", "#F8F9FA", "#3E5A73"
+
+st.markdown(f"""
+<style>
+  .block-container {{ padding-top: 2.2rem; max-width: 1350px; }}
+  h1, h2, h3 {{ color: {INK}; letter-spacing: -0.01em; }}
+  .vs-header {{ border-bottom: 1px solid {LINE}; padding-bottom: .8rem; margin-bottom: 1.2rem; }}
+  .vs-header .t {{ font-size: 1.65rem; font-weight: 650; color: {INK}; }}
+  .vs-header .s {{ color: {MUTED}; font-size: .92rem; margin-top: .15rem; }}
+  .vs-eyebrow {{ text-transform: uppercase; font-size: .72rem; letter-spacing: .08em;
+                 color: {MUTED}; font-weight: 600; margin: 1.4rem 0 .5rem; }}
+  .vs-card {{ border: 1px solid {LINE}; border-radius: 8px; padding: .9rem 1rem;
+              background: #fff; height: 100%; }}
+  .vs-kpi .v {{ font-size: 1.7rem; font-weight: 650; color: {INK}; line-height: 1.2; }}
+  .vs-kpi .l {{ font-size: .78rem; color: {MUTED}; margin-top: .2rem; }}
+  .vs-kpi .n {{ font-size: .74rem; color: {MUTED}; margin-top: .35rem; border-top: 1px dashed {LINE};
+                padding-top: .35rem; }}
+  .vs-steps {{ display: grid; grid-template-columns: repeat(6, 1fr); gap: .6rem; }}
+  .vs-step {{ border: 1px solid {LINE}; border-radius: 8px; padding: .75rem .8rem; background: #fff;
+              position: relative; }}
+  .vs-step.done {{ border-left: 3px solid {ACCENT}; }}
+  .vs-step.part {{ border-left: 3px solid #9AA5B1; }}
+  .vs-step.todo {{ border-left: 3px solid {LINE}; background: {PANEL}; }}
+  .vs-step .num {{ font-size: .7rem; color: {MUTED}; font-weight: 600; letter-spacing: .05em; }}
+  .vs-step .name {{ font-weight: 600; color: {INK}; margin: .15rem 0 .25rem; font-size: .92rem; }}
+  .vs-step .desc {{ font-size: .78rem; color: {MUTED}; min-height: 2.4em; }}
+  .vs-pill {{ display: inline-block; font-size: .7rem; padding: .1rem .5rem; border-radius: 999px;
+              border: 1px solid {LINE}; color: {MUTED}; background: #fff; margin-top: .45rem; }}
+  .vs-pill.ok {{ border-color: {ACCENT}; color: {ACCENT}; }}
+  .vs-pill.bad {{ border-color: #9AA5B1; color: {INK}; background: {PANEL}; }}
+  .vs-mono {{ font-family: ui-monospace, Consolas, monospace; font-size: .82rem; color: {INK};
+              background: {PANEL}; border: 1px solid {LINE}; border-radius: 6px; padding: .5rem .65rem;
+              white-space: pre-wrap; word-break: break-word; }}
+  .vs-note {{ font-size: .8rem; color: {MUTED}; }}
+  .vs-row {{ display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0;
+             border-bottom: 1px solid {LINE}; font-size: .86rem; }}
+  .vs-row:last-child {{ border-bottom: 0; }}
+  .vs-row .k {{ color: {INK}; font-weight: 500; }}
+  .vs-row .d {{ color: {MUTED}; text-align: right; overflow: hidden; text-overflow: ellipsis;
+                white-space: nowrap; max-width: 60%; }}
+  div[data-testid="stMetric"] {{ border: 1px solid {LINE}; border-radius: 8px; padding: .6rem .8rem; }}
+  section[data-testid="stSidebar"] {{ border-right: 1px solid {LINE}; }}
+  @media (max-width: 900px) {{ .vs-steps {{ grid-template-columns: repeat(2, 1fr); }} }}
+</style>
+""", unsafe_allow_html=True)
+
+
+def header(title: str, subtitle: str = "") -> None:
+    st.markdown(f'<div class="vs-header"><div class="t">{html.escape(title)}</div>'
+                f'<div class="s">{html.escape(subtitle)}</div></div>', unsafe_allow_html=True)
+
+
+def eyebrow(text: str) -> None:
+    st.markdown(f'<div class="vs-eyebrow">{html.escape(text)}</div>', unsafe_allow_html=True)
+
+
+def kpi(col, value: str, label: str, note: str = "") -> None:
+    n = f'<div class="n">{html.escape(note)}</div>' if note else ""
+    col.markdown(f'<div class="vs-card vs-kpi"><div class="v">{html.escape(value)}</div>'
+                 f'<div class="l">{html.escape(label)}</div>{n}</div>', unsafe_allow_html=True)
+
+
+def mono(text: str) -> None:
+    st.markdown(f'<div class="vs-mono">{html.escape(text)}</div>', unsafe_allow_html=True)
+
+
+def pill(text: str, kind: str = "") -> str:
+    return f'<span class="vs-pill {kind}">{html.escape(text)}</span>'
+
+
+# ================================================================ data helpers
+
+def audit(action: str, **details) -> None:
+    DATA.mkdir(exist_ok=True)
+    entry = {"time": datetime.now().isoformat(timespec="seconds"), "action": action, **details}
+    with open(AUDIT, "a", encoding="utf-8") as f:
+        f.write(json.dumps(entry) + "\n")
+
+
+def read_audit() -> list[dict]:
+    if not AUDIT.exists():
+        return []
+    return [json.loads(l) for l in AUDIT.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+
+def load_accepted() -> list[dict]:
+    return json.loads(ACCEPTED.read_text(encoding="utf-8")) if ACCEPTED.exists() else []
+
+
+def save_accepted(items: list[dict]) -> None:
+    DATA.mkdir(exist_ok=True)
+    ACCEPTED.write_text(json.dumps(items, indent=2), encoding="utf-8")
+
+
+def latest(prefix: str) -> Path | None:
+    files = sorted(RESULTS.glob(f"{prefix}*.json"), key=lambda p: p.stat().st_mtime)
+    return files[-1] if files else None
+
+
+@st.cache_data(ttl=30)
+def tool_status() -> dict[str, tuple[bool, str]]:
+    status: dict[str, tuple[bool, str]] = {}
+    try:
+        import ollama
+        models = [m.model for m in ollama.list().models]
+        ok = any(m.startswith(converter.DEFAULT_MODEL) for m in models)
+        status["Local LLM"] = (ok, f"Ollama · {converter.DEFAULT_MODEL}" + ("" if ok else " (not pulled)"))
+    except Exception as e:
+        status["Local LLM"] = (False, f"Ollama not reachable ({e.__class__.__name__})")
+    status["NASA FRET formaliser"] = (fret.available(), "fretcore on Node.js" if fret.available()
+                                      else "run: cd fretcore; npm install")
+    try:
+        from reqcode import tracecheck
+        status["C compiler"] = (True, tracecheck.find_cc()[0])
+    except Exception as e:
+        status["C compiler"] = (False, str(e))
+    ghc = shutil.which("ghc") or (r"C:\ghcup\bin\ghc.exe" if Path(r"C:\ghcup\bin\ghc.exe").exists() else "")
+    status["GHC / Cabal"] = (bool(ghc), ghc or "not installed")
+    cop = Path(r"C:\cabal\bin\ogma.exe")
+    ogma = shutil.which("ogma") or (str(cop) if cop.exists() else "")
+    status["Copilot + Ogma"] = (bool(ogma), ogma or "not built yet")
+    return status
+
+
+def split_requirements(text: str) -> list[str]:
+    out = []
+    for line in text.splitlines():
+        line = line.strip(" -•\t")
+        if line:
+            out.extend(p.strip() for p in re.split(r"(?<=[.;])\s+(?=[A-Z])", line) if p.strip())
+    return out
+
+
+def pdf_text(data: bytes) -> str:
+    import fitz  # PyMuPDF
+    with fitz.open(stream=data, filetype="pdf") as doc:
+        text = "\n".join(page.get_text() for page in doc)
+    sentences = re.split(r"(?<=[.])\s+", re.sub(r"\s+", " ", text))
+    return "\n".join(s for s in sentences if re.search(r"\b(shall|must)\b", s, re.I))
+
+
+def variables_from_df(df: pd.DataFrame) -> list[Variable]:
+    out = []
+    for _, row in df.iterrows():
+        name = str(row.get("name") or "").strip()
+        if name and name.lower() != "nan":
+            out.append(Variable(name, str(row.get("type") or ""), str(row.get("role") or ""),
+                                str(row.get("description") or "")))
+    return out
+
+
+def pct(x) -> str:
+    return "–" if x is None else f"{x:.0%}"
+
+
+# ================================================================ pages
+
+STAGES = [
+    ("01", "SRS → FRETish", "Local LLM drafts formal requirements", "done"),
+    ("02", "FRET", "Formalises to temporal logic", "done"),
+    ("03", "Req–code check", "Traces of C code vs FRET formulas", "done"),
+    ("04", "Copilot", "Hard real-time C monitors", "part"),
+    ("05", "Ogma + Shield", "Block unsafe value, apply fallback", "todo"),
+    ("06", "Feedback", "Trace → fix + test → approval", "todo"),
+]
+STAGE_LABEL = {"done": ("working", "ok"), "part": ("tools installed", ""), "todo": ("not built", "")}
+
+
+def page_overview() -> None:
+    header("VeriShield", "Offline requirements-to-runtime assurance · NASA FRET · Copilot · Ogma · local LLM")
+
+    ev = latest("srs2fret_")
+    ev_s = json.loads(ev.read_text(encoding="utf-8"))["summary"] if ev else None
+    rc = latest("reqcode_")
+    rc_d = json.loads(rc.read_text(encoding="utf-8")) if rc else None
+    tools = tool_status()
+
+    c = st.columns(4)
+    kpi(c[0], f"{sum(ok for ok, _ in tools.values())}/{len(tools)}", "Tools ready", "this workstation")
+    kpi(c[1], str(len(load_accepted())), "Accepted formal requirements", "engineer-approved")
+    kpi(c[2], pct(ev_s.get("fret_valid_rate")) if ev_s else "–", "LLM output accepted by FRET",
+        f"n = {ev_s['n']} · {ev.name[9:24]}" if ev_s else "no run yet")
+    if rc_d:
+        n_req = len({m["reqid"] for m in rc_d["mismatches"]})
+        kpi(c[3], f"{n_req}/{rc_d['requirements']}", "Requirements with code mismatch",
+            f"{rc_d['target']} · {rc_d['steps']:,} steps checked")
+    else:
+        kpi(c[3], "–", "Requirements with code mismatch", "no check yet")
+
+    eyebrow("Pipeline")
+    cells = []
+    for num, name, desc, state in STAGES:
+        label, kind = STAGE_LABEL[state]
+        cells.append(f'<div class="vs-step {state}"><div class="num">STAGE {num}</div>'
+                     f'<div class="name">{html.escape(name)}</div><div class="desc">{html.escape(desc)}</div>'
+                     f'{pill(label, kind)}</div>')
+    st.markdown(f'<div class="vs-steps">{"".join(cells)}</div>', unsafe_allow_html=True)
+
+    left, right = st.columns([1.1, 1])
+    with left:
+        eyebrow("Workstation")
+        rows = "".join(
+            f'<div class="vs-row"><span class="k">{html.escape(k)} '
+            f'{pill("ready", "ok") if ok else pill("missing", "bad")}</span>'
+            f'<span class="d" title="{html.escape(d)}">{html.escape(d)}</span></div>'
+            for k, (ok, d) in tools.items())
+        st.markdown(f'<div class="vs-card">{rows}</div>', unsafe_allow_html=True)
+        if st.button("Refresh", icon=":material/refresh:"):
+            tool_status.clear()
+            st.rerun()
+    with right:
+        eyebrow("Recent activity")
+        acts = read_audit()[-8:][::-1]
+        if acts:
+            rows = "".join(
+                f'<div class="vs-row"><span class="k">{html.escape(a["action"])}</span>'
+                f'<span class="d">{html.escape(a["time"].replace("T", " "))}</span></div>' for a in acts)
+            st.markdown(f'<div class="vs-card">{rows}</div>', unsafe_allow_html=True)
+        else:
+            st.markdown('<div class="vs-card vs-note">No activity yet.</div>', unsafe_allow_html=True)
+
+
+def page_requirements() -> None:
+    header("Requirements", "Plain SRS → FRETish with the local LLM. NASA FRET checks every line; "
+                           "an engineer accepts each one.")
+
+    tab_in, tab_review, tab_acc = st.tabs(["Input", "Review", "Accepted"])
+
+    with tab_in:
+        left, right = st.columns([1.2, 1])
+        with left:
+            eyebrow("Source")
+            src = st.segmented_control("Source", ["Paste", "Upload SRS", "FRET example"],
+                                       default="Paste", label_visibility="collapsed")
+            if src == "FRET example":
+                pairs = dataset.ground_truth_pairs()
+                proj = st.selectbox("Project", sorted({p.project for p in pairs}))
+                reqs = [p for p in pairs if p.project == proj]
+                comp = st.selectbox("Component", sorted({p.component for p in reqs}))
+                reqs = [p for p in reqs if p.component == comp]
+                if st.button("Load example", icon=":material/download:"):
+                    st.session_state.srs_text = "\n".join(r.rationale for r in reqs)
+                    st.session_state.component = comp
+                    st.session_state.vars_df = pd.DataFrame(
+                        [{"name": v.name, "type": v.data_type, "role": v.id_type,
+                          "description": v.description} for v in reqs[0].variables])
+                    st.session_state.reference = {r.rationale: (r.reqid, r.fulltext) for r in reqs}
+            elif src == "Upload SRS":
+                up = st.file_uploader("SRS document (PDF or TXT)", type=["pdf", "txt"])
+                if up is not None and st.button("Extract 'shall' statements", icon=":material/article:"):
+                    data = up.read()
+                    st.session_state.srs_text = (pdf_text(data) if up.name.lower().endswith(".pdf")
+                                                 else data.decode("utf-8", errors="replace"))
+                    st.session_state.reference = {}
+            st.session_state.component = st.text_input("Component", st.session_state.get("component", "UAV"))
+            st.session_state.srs_text = st.text_area(
+                "Requirements — one per line", st.session_state.get("srs_text", ""), height=210,
+                placeholder="The altitude of the UAV shall never exceed 120 metres.")
+        with right:
+            eyebrow("Variables")
+            st.caption("The LLM may only use these names. Descriptions help it choose correctly.")
+            default_vars = pd.DataFrame([{"name": "altitude", "type": "double", "role": "Input",
+                                          "description": "altitude above ground, m"}])
+            st.session_state.vars_df = st.data_editor(
+                st.session_state.get("vars_df", default_vars), num_rows="dynamic", width="stretch",
+                key="vars_editor", height=300,
+                column_config={"role": st.column_config.SelectboxColumn(
+                    options=["Input", "Output", "Internal", "Mode"])})
+
+        lines = split_requirements(st.session_state.get("srs_text", ""))
+        st.divider()
+        c1, c2 = st.columns([1, 3])
+        run = c1.button(f"Convert {len(lines)} requirement(s)", type="primary",
+                        icon=":material/play_arrow:", disabled=not lines, width="stretch")
+        c2.markdown(f'<div class="vs-note" style="padding-top:.55rem">Model {converter.DEFAULT_MODEL} · '
+                    f'max 3 attempts · invalid output is returned to the model with the error.</div>',
+                    unsafe_allow_html=True)
+        if run:
+            variables = variables_from_df(st.session_state.vars_df)
+            pool = dataset.ground_truth_pairs()
+            results = []
+            prog = st.progress(0.0, "Converting…")
+            for i, text in enumerate(lines, 1):
+                pseudo = dataset.FretRequirement("", "__user__", st.session_state.component, "", text, variables)
+                try:
+                    res = converter.convert(text, st.session_state.component, variables,
+                                            converter.select_examples(pseudo, pool))
+                    results.append({"srs": text, "fretish": res.fretish, "ok": res.ok,
+                                    "attempts": [a.__dict__ for a in res.attempts]})
+                except Exception as e:
+                    results.append({"srs": text, "fretish": "", "ok": False,
+                                    "attempts": [{"fretish": "", "message": f"LLM error: {e}"}]})
+                prog.progress(i / len(lines), f"Converted {i} of {len(lines)}")
+            st.session_state.conversions = results
+            audit("convert", count=len(results), valid=sum(r["ok"] for r in results))
+            st.success(f"{sum(r['ok'] for r in results)} of {len(results)} accepted by FRET. "
+                       "Open the Review tab.")
+
+    with tab_review:
+        results = st.session_state.get("conversions", [])
+        if not results:
+            st.markdown('<div class="vs-note">Nothing to review. Convert requirements in the Input tab.</div>',
+                        unsafe_allow_html=True)
+        reference = st.session_state.get("reference", {})
+        known = {v.name for v in variables_from_df(st.session_state.get("vars_df", pd.DataFrame()))}
+        accepted = load_accepted()
+        for i, r in enumerate(results):
+            with st.container(border=True):
+                top_l, top_r = st.columns([4, 1])
+                top_l.markdown(f"**{i + 1:02d}** &nbsp; {html.escape(r['srs'])}", unsafe_allow_html=True)
+                top_r.markdown(pill("FRET accepts", "ok") if r["ok"] else pill("needs edit", "bad"),
+                               unsafe_allow_html=True)
+                edited = st.text_input("FRETish", r["fretish"], key=f"fretish_{i}")
+                check = fretish.check(edited, known) if edited else None
+                formal = fret.formalize([edited])[0] if edited and fret.available() else None
+                left, right = st.columns([3, 1.3])
+                with left:
+                    if check and not check.ok:
+                        st.error(check.message(), icon=":material/error:")
+                    elif formal and not formal["ok"]:
+                        st.error("NASA FRET: " + formal["error"], icon=":material/error:")
+                    elif formal:
+                        mono(f"past-time   {formal['pt']}\nfuture-time {formal['ftInf']}")
+                    if r["srs"] in reference:
+                        rid, ref = reference[r["srs"]]
+                        st.caption(f"FRET reference {rid}: {ref}")
+                with right:
+                    reqid = st.text_input("ID", f"REQ-{i + 1:03d}", key=f"id_{i}")
+                    ok = bool(edited) and (check is None or check.ok) and (formal is None or formal["ok"])
+                    b1, b2 = st.columns(2)
+                    if b1.button("Accept", key=f"acc_{i}", disabled=not ok, type="primary", width="stretch"):
+                        accepted = [a for a in accepted if a["id"] != reqid]
+                        accepted.append({"id": reqid, "srs": r["srs"], "fretish": edited,
+                                         "component": st.session_state.get("component", ""),
+                                         "pt": formal["pt"] if formal else "",
+                                         "edited_by_engineer": edited != r["fretish"],
+                                         "accepted_at": datetime.now().isoformat(timespec="seconds")})
+                        save_accepted(accepted)
+                        audit("accept", id=reqid, fretish=edited, llm_output=r["fretish"],
+                              edited=edited != r["fretish"])
+                        st.toast(f"{reqid} accepted")
+                    if b2.button("Reject", key=f"rej_{i}", width="stretch"):
+                        audit("reject", srs=r["srs"], llm_output=r["fretish"])
+                        st.toast("Rejected and logged")
+                    with st.popover(f"LLM attempts · {len(r['attempts'])}", width="stretch"):
+                        for n, a in enumerate(r["attempts"], 1):
+                            st.markdown(f"**{n}.** `{a.get('fretish', '')}`")
+                            st.caption(a.get("message", ""))
+
+    with tab_acc:
+        acc = load_accepted()
+        if not acc:
+            st.markdown('<div class="vs-note">No accepted requirements yet.</div>', unsafe_allow_html=True)
+        else:
+            df = pd.DataFrame(acc)
+            st.dataframe(df[["id", "component", "fretish", "pt", "edited_by_engineer", "accepted_at"]],
+                         hide_index=True, width="stretch")
+            st.download_button("Export JSON", json.dumps(acc, indent=2), "accepted_requirements.json",
+                               icon=":material/file_download:")
+
+
+def _trace_grid(m) -> pd.io.formats.style.Styler:
+    steps = [m.window_start + i for i in range(len(m.window))]
+    df = pd.DataFrame(m.window, index=[f"t{s}" for s in steps]).T.astype(int)
+    fail_col = f"t{m.step}"
+
+    def shade(v):
+        return f"background-color: {'#3E5A73' if v else '#F3F4F6'}; color: {'#FFFFFF' if v else '#9AA5B1'};"
+
+    sty = df.style.map(shade)
+    sty = sty.set_properties(subset=[fail_col], **{"border-left": "2px solid #1F2933",
+                                                    "border-right": "2px solid #1F2933"})
+    return sty
+
+
+def page_codecheck() -> None:
+    header("Requirement–code check", "Run the target C code on many input traces; evaluate NASA FRET's "
+                                     "formula for every requirement at every step.")
+    targets = sorted(p.parent.name for p in TARGETS.glob("*/target.json"))
+    if not targets:
+        st.info("No targets in targets/.")
+        return
+
+    with st.container(border=True):
+        c = st.columns([1.6, 1, 1, 1, 1.2])
+        tgt = c[0].selectbox("Target", targets)
+        n = c[1].number_input("Random traces", 10, 2000, 200, step=50)
+        length = c[2].number_input("Steps / trace", 5, 500, 40, step=5)
+        seed = c[3].number_input("Seed", 0, 10_000, 1)
+        c[4].markdown("<div style='height:1.75rem'></div>", unsafe_allow_html=True)
+        run = c[4].button("Run check", type="primary", icon=":material/play_arrow:", width="stretch")
+        spec = json.loads((TARGETS / tgt / "target.json").read_text(encoding="utf-8"))
+        st.caption(f"{spec.get('description', '')} · inputs: {', '.join(spec['inputs'])}")
+
+    if run:
+        from reqcode import tracecheck
+        try:
+            with st.spinner("Compiling · running traces · checking formulas"):
+                rep = tracecheck.check_target(TARGETS / tgt, int(n), int(length), int(seed))
+        except Exception as e:
+            st.error(str(e))
+            return
+        st.session_state.codecheck = rep
+        audit("codecheck", target=tgt, traces=rep.traces, mismatches=len(rep.mismatches))
+
+    rep = st.session_state.get("codecheck")
+    if not rep or rep.target != spec["name"]:
+        return
+    by = rep.by_requirement()
+    c = st.columns(4)
+    kpi(c[0], str(rep.requirements), "Requirements checked")
+    kpi(c[1], f"{rep.traces:,}", "Traces", "random + simultaneous-edge")
+    kpi(c[2], f"{rep.steps:,}", "Steps evaluated")
+    kpi(c[3], str(len(by)), "Requirements with mismatch")
+
+    eyebrow("Result per requirement")
+    all_ids = sorted({r.reqid for r in dataset.load_all() if r.project == spec["fret_project"]})
+    summary = pd.DataFrame([{"requirement": rid, "status": "mismatch" if rid in by else "consistent",
+                             "failing traces": len(by.get(rid, []))} for rid in all_ids])
+    st.dataframe(summary, hide_index=True, width="stretch",
+                 column_config={"failing traces": st.column_config.ProgressColumn(
+                     min_value=0, max_value=max(1, rep.traces), format="%d")})
+
+    for reqid, ms in sorted(by.items()):
+        m = min(ms, key=lambda m: (not m.trace_id.startswith("edge"), m.step))
+        with st.expander(f"{reqid} · {len(ms)} failing trace(s) · first at trace {m.trace_id}, step {m.step}"):
+            mono(m.fretish)
+            st.caption("Signals over the steps before the failure (dark = true). The framed column is the "
+                       "failing step.")
+            if m.window:
+                st.dataframe(_trace_grid(m), width="stretch")
+            true_now = [k for k, v in m.state.items() if v]
+            st.markdown(f'<div class="vs-note">True at the failing step: {html.escape(", ".join(true_now))}'
+                        f'</div>', unsafe_allow_html=True)
+
+
+def page_evaluation() -> None:
+    header("Evaluation", "Measured results only. Each run is stored in eval/results/.")
+    files = sorted(RESULTS.glob("srs2fret_*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+    if not files:
+        st.info("No results yet. Run: python -m srs2fret.evaluate")
+        return
+    f = st.selectbox("SRS → FRETish run", files, format_func=lambda p: p.name)
+    data = json.loads(f.read_text(encoding="utf-8"))
+    s = data["summary"]
+
+    c = st.columns(4)
+    kpi(c[0], pct(s.get("fret_valid_rate")), "Accepted by NASA FRET", f"n = {s['n']}")
+    kpi(c[1], pct(s.get("formula_match_rate")), "Same FRET formula as reference", "lower bound on correct meaning")
+    kpi(c[2], pct(s.get("exact_rate")), "Exact text match")
+    kpi(c[3], f"{s.get('mean_seconds', 0):.1f} s", "Mean time per requirement",
+        f"{s.get('mean_attempts', 0):.2f} attempts on average")
+
+    left, right = st.columns([1, 1.2])
+    with left:
+        eyebrow("Match rate per FRETish part")
+        parts = ["scope", "condition", "component", "timing", "response"]
+        st.bar_chart(pd.DataFrame({"rate": [s[f"{p}_match_rate"] for p in parts]}, index=parts),
+                     color="#5B7083", height=260, horizontal=True)
+    with right:
+        eyebrow("Per project")
+        pp = pd.DataFrame(s["per_project"]).T.reset_index(names="project")
+        st.dataframe(pp, hide_index=True, width="stretch", column_config={
+            c: st.column_config.ProgressColumn(c.replace("_", " "), min_value=0, max_value=1, format="percent")
+            for c in pp.columns if c.endswith("_rate")})
+
+    eyebrow("Rows")
+    rows = pd.DataFrame(data["rows"])
+    if st.toggle("Only rows without formula match") and "formula_match" in rows:
+        rows = rows[rows["formula_match"] != True]  # noqa: E712
+    cols = [c for c in ["reqid", "project", "srs", "expected", "predicted", "fret_valid",
+                        "formula_match", "repaired", "attempts"] if c in rows]
+    st.dataframe(rows[cols], hide_index=True, width="stretch", height=420)
+
+    mut = latest("mutation_")
+    if mut:
+        m = json.loads(mut.read_text(encoding="utf-8"))
+        st.divider()
+        header("Fault seeding", f"{m['target']} · {m['mutants']} mutants · {m['traces']} traces · {mut.name}")
+        c = st.columns(5)
+        kpi(c[0], pct(m["detection_rate"]), "Detection rate", "killed / behaviour-changing")
+        kpi(c[1], str(m["killed"]), "Killed", "new requirement violation")
+        kpi(c[2], str(m["survived"]), "Survived", "behaviour changed, no requirement broken")
+        kpi(c[3], str(m["equivalent"]), "Equivalent", "same outputs on every trace")
+        kpi(c[4], str(m["invalid"]), "Invalid", "did not compile")
+        mr = pd.DataFrame(m["rows"])
+        mr["new_violations"] = mr["new_violations"].apply(lambda v: ", ".join(v))
+        status = st.segmented_control("Status", ["killed", "survived", "equivalent", "invalid"],
+                                      selection_mode="multi", default=["survived"])
+        st.dataframe(mr[mr["status"].isin(status or [])][
+                         ["id", "status", "line", "kind", "mutated", "new_violations"]],
+                     hide_index=True, width="stretch")
+
+
+def page_planned(title: str, subtitle: str, items: list[str]) -> None:
+    header(title, subtitle)
+    st.markdown('<div class="vs-card">' + "".join(
+        f'<div class="vs-row"><span class="k">{html.escape(i)}</span>{pill("planned")}</div>' for i in items)
+        + "</div>", unsafe_allow_html=True)
+
+
+def page_audit() -> None:
+    header("Audit log", "Every conversion, decision and check, with time.")
+    rows = read_audit()
+    if not rows:
+        st.markdown('<div class="vs-note">No entries yet.</div>', unsafe_allow_html=True)
+        return
+    df = pd.DataFrame(rows[::-1])
+    actions = sorted(df["action"].unique())
+    pick = st.multiselect("Actions", actions, default=actions)
+    st.dataframe(df[df["action"].isin(pick)], hide_index=True, width="stretch", height=520)
+
+
+# ================================================================ navigation
+
+with st.sidebar:
+    st.markdown(f'<div style="font-weight:650;font-size:1.05rem;color:{INK}">VeriShield</div>'
+                f'<div class="vs-note">Offline · air-gapped</div>', unsafe_allow_html=True)
+
+pages = {
+    "Workflow": [
+        st.Page(page_overview, title="Overview", icon=":material/dashboard:", default=True),
+        st.Page(page_requirements, title="Requirements", icon=":material/description:", url_path="requirements"),
+        st.Page(page_codecheck, title="Code check", icon=":material/rule:", url_path="codecheck"),
+        st.Page(lambda: page_planned("Monitors & Shield", "Copilot monitors with an active Shield.",
+                                     ["Generate monitors from accepted requirements (Ogma → Copilot)",
+                                      "Compile monitors with the target code",
+                                      "Shield: block violating value, apply fallback",
+                                      "Timeline of blocked commands and latency per step"]),
+                title="Monitors & Shield", icon=":material/security:", url_path="shield"),
+        st.Page(lambda: page_planned("Feedback", "From violation to an engineer-approved fix.",
+                                     ["Map violation to requirement and ranked code lines",
+                                      "LLM proposes code fix or requirement correction",
+                                      "LLM proposes regression test (must fail before, pass after)",
+                                      "Approve / reject with side-by-side diff"]),
+                title="Feedback", icon=":material/sync:", url_path="feedback"),
+    ],
+    "Records": [
+        st.Page(page_evaluation, title="Evaluation", icon=":material/analytics:", url_path="evaluation"),
+        st.Page(page_audit, title="Audit log", icon=":material/receipt_long:", url_path="audit"),
+    ],
+}
+st.navigation(pages).run()
