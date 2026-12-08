@@ -1,0 +1,668 @@
+{
+  "target": "liquid_mixer",
+  "versions": 39,
+  "traces": 221,
+  "block_rate": 0.847743205017833,
+  "raw_violations": 8131,
+  "blocked": 6893,
+  "monitor_agreement": 0.8458630580468952,
+  "monitor_steps_compared": 3793140,
+  "latency_ns": {
+    "mean": 166.46894129929294,
+    "p99": 500,
+    "max": 1595800,
+    "steps": 316095
+  },
+  "fallback_table": [
+    {
+      "reqid": "LM-012",
+      "handler": "handlerLM_012",
+      "monitor_formula": "((emergency_button & (Z (! emergency_button))) -> (! stirring_motor))",
+      "fretish": "when emergency_button the liquid_mixer shall immediately satisfy ! stirring_motor",
+      "note": "",
+      "actions": [
+        {
+          "output": "stirring_motor",
+          "kind": "set",
+          "value": 0,
+          "text": "stirring_motor := 0"
+        }
+      ]
+    },
+    {
+      "reqid": "LM-005",
+      "handler": "handlerLM_005",
+      "monitor_formula": "((liquid_level_2 & (Z (! liquid_level_2))) -> timer_60sec_start)",
+      "fretish": "when liquid_level_2 the liquid_mixer shall immediately satisfy timer_60sec_start",
+      "note": "",
+      "actions": [
+        {
+          "output": "timer_60sec_start",
+          "kind": "set",
+          "value": 1,
+          "text": "timer_60sec_start := 1"
+        }
+      ]
+    },
+    {
+      "reqid": "LM-002",
+      "handler": "handlerLM_002",
+      "monitor_formula": "((liquid_level_1 & (Z (! liquid_level_1))) -> (! valve_0))",
+      "fretish": "when liquid_level_1 liquid_mixer shall immediately satisfy ! valve_0",
+      "note": "",
+      "actions": [
+        {
+          "output": "valve_0",
+          "kind": "set",
+          "value": 0,
+          "text": "valve_0 := 0"
+        }
+      ]
+    },
+    {
+      "reqid": "LM-010",
+      "handler": "handlerLM_010",
+      "monitor_formula": "((emergency_button & (Z (! emergency_button))) -> (! valve_1))",
+      "fretish": "when emergency_button the liquid_mixer shall immediately satisfy ! valve_1",
+      "note": "",
+      "actions": [
+        {
+          "output": "valve_1",
+          "kind": "set",
+          "value": 0,
+          "text": "valve_1 := 0"
+        }
+      ]
+    },
+    {
+      "reqid": "LM-007",
+      "handler": "handlerLM_007",
+      "monitor_formula": "((timer_60sec_expire & (Z (! timer_60sec_expire))) -> timer_120sec_start)",
+      "fretish": "when timer_60sec_expire the liquid_mixer shall immediately satisfy timer_120sec_start",
+      "note": "",
+      "actions": [
+        {
+          "output": "timer_120sec_start",
+          "kind": "set",
+          "value": 1,
+          "text": "timer_120sec_start := 1"
+        }
+      ]
+    },
+    {
+      "reqid": "LM-001",
+      "handler": "handlerLM_001",
+      "monitor_formula": "((start_button & (Z (! start_button))) -> ((! liquid_level_1) -> valve_0))",
+      "fretish": "when start_button liquid_mixer shall immediately satisfy if ! liquid_level_1 then valve_0",
+      "note": "",
+      "actions": [
+        {
+          "output": "valve_0",
+          "kind": "set",
+          "value": 1,
+          "text": "valve_0 := 1"
+        }
+      ]
+    },
+    {
+      "reqid": "LM-006",
+      "handler": "handlerLM_006",
+      "monitor_formula": "((H (! liquid_level_2)) | (((! (timer_60sec_expire | emergency_button)) S ((! (timer_60sec_expire | emergency_button)) & (liquid_level_2 & (Z (! liquid_level_2))))) -> stirring_motor))",
+      "fretish": "when liquid_level_2, the liquid_mixer shall until (timer_60sec_expire | emergency_button) satisfy stirring_motor",
+      "note": "",
+      "actions": [
+        {
+          "output": "stirring_motor",
+          "kind": "set",
+          "value": 1,
+          "text": "stirring_motor := 1"
+        }
+      ]
+    },
+    {
+      "reqid": "LM-003",
+      "handler": "handlerLM_003",
+      "monitor_formula": "((H (! liquid_level_1)) | (((! emergency_button) S ((! emergency_button) & (liquid_level_1 & (Z (! liquid_level_1))))) -> ((! liquid_level_2) -> valve_1)))",
+      "fretish": "when liquid_level_1 the liquid_mixer shall until emergency_button satisfy if ! liquid_level_2 then valve_1",
+      "note": "",
+      "actions": [
+        {
+          "output": "valve_1",
+          "kind": "set",
+          "value": 1,
+          "text": "valve_1 := 1"
+        }
+      ]
+    },
+    {
+      "reqid": "LM-004",
+      "handler": "handlerLM_004",
+      "monitor_formula": "((liquid_level_2 & (Z (! liquid_level_2))) -> (! valve_1))",
+      "fretish": "when liquid_level_2 the liquid_mixer shall immediately satisfy !valve_1",
+      "note": "",
+      "actions": [
+        {
+          "output": "valve_1",
+          "kind": "set",
+          "value": 0,
+          "text": "valve_1 := 0"
+        }
+      ]
+    },
+    {
+      "reqid": "LM-008",
+      "handler": "handlerLM_008",
+      "monitor_formula": "((H (! timer_60sec_expire)) | (((! (timer_120sec_expire | emergency_button)) S ((! (timer_120sec_expire | emergency_button)) & (timer_60sec_expire & (Z (! timer_60sec_expire))))) -> valve_2))",
+      "fretish": "when timer_60sec_expire, the liquid_mixer shall until (timer_120sec_expire | emergency_button) satisfy valve_2",
+      "note": "",
+      "actions": [
+        {
+          "output": "valve_2",
+          "kind": "set",
+          "value": 1,
+          "text": "valve_2 := 1"
+        }
+      ]
+    },
+    {
+      "reqid": "LM-009",
+      "handler": "handlerLM_009",
+      "monitor_formula": "((emergency_button & (Z (! emergency_button))) -> (! valve_0))",
+      "fretish": "when emergency_button, the liquid_mixer shall immediately satisfy ! valve_0",
+      "note": "",
+      "actions": [
+        {
+          "output": "valve_0",
+          "kind": "set",
+          "value": 0,
+          "text": "valve_0 := 0"
+        }
+      ]
+    },
+    {
+      "reqid": "LM-011",
+      "handler": "handlerLM_011",
+      "monitor_formula": "((emergency_button & (Z (! emergency_button))) -> (! valve_2))",
+      "fretish": "when emergency_button the liquid_mixer shall immediately satisfy ! valve_2",
+      "note": "",
+      "actions": [
+        {
+          "output": "valve_2",
+          "kind": "set",
+          "value": 0,
+          "text": "valve_2 := 0"
+        }
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "version": "original",
+      "raw_violations": 36,
+      "blocked": 0,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6729,
+      "steps": 8105
+    },
+    {
+      "version": "M006",
+      "raw_violations": 178,
+      "blocked": 142,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6778,
+      "steps": 8105
+    },
+    {
+      "version": "M007",
+      "raw_violations": 180,
+      "blocked": 144,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6780,
+      "steps": 8105
+    },
+    {
+      "version": "M008",
+      "raw_violations": 195,
+      "blocked": 181,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 22,
+      "changed_steps": 6845,
+      "steps": 8105
+    },
+    {
+      "version": "M009",
+      "raw_violations": 178,
+      "blocked": 142,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6766,
+      "steps": 8105
+    },
+    {
+      "version": "M010",
+      "raw_violations": 267,
+      "blocked": 231,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6781,
+      "steps": 8105
+    },
+    {
+      "version": "M012",
+      "raw_violations": 370,
+      "blocked": 334,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6773,
+      "steps": 8105
+    },
+    {
+      "version": "M014",
+      "raw_violations": 367,
+      "blocked": 331,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6790,
+      "steps": 8105
+    },
+    {
+      "version": "M016",
+      "raw_violations": 174,
+      "blocked": 138,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6779,
+      "steps": 8105
+    },
+    {
+      "version": "M017",
+      "raw_violations": 182,
+      "blocked": 146,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6780,
+      "steps": 8105
+    },
+    {
+      "version": "M018",
+      "raw_violations": 320,
+      "blocked": 320,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 36,
+      "changed_steps": 7122,
+      "steps": 8105
+    },
+    {
+      "version": "M019",
+      "raw_violations": 412,
+      "blocked": 412,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 36,
+      "changed_steps": 7493,
+      "steps": 8105
+    },
+    {
+      "version": "M021",
+      "raw_violations": 197,
+      "blocked": 161,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6884,
+      "steps": 8105
+    },
+    {
+      "version": "M022",
+      "raw_violations": 197,
+      "blocked": 161,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6884,
+      "steps": 8105
+    },
+    {
+      "version": "M023",
+      "raw_violations": 215,
+      "blocked": 179,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 7045,
+      "steps": 8105
+    },
+    {
+      "version": "M025",
+      "raw_violations": 171,
+      "blocked": 135,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 7030,
+      "steps": 8105
+    },
+    {
+      "version": "M027",
+      "raw_violations": 171,
+      "blocked": 135,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 7030,
+      "steps": 8105
+    },
+    {
+      "version": "M028",
+      "raw_violations": 118,
+      "blocked": 82,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6570,
+      "steps": 8105
+    },
+    {
+      "version": "M029",
+      "raw_violations": 242,
+      "blocked": 206,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6775,
+      "steps": 8105
+    },
+    {
+      "version": "M031",
+      "raw_violations": 169,
+      "blocked": 133,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6888,
+      "steps": 8105
+    },
+    {
+      "version": "M033",
+      "raw_violations": 169,
+      "blocked": 133,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6888,
+      "steps": 8105
+    },
+    {
+      "version": "M034",
+      "raw_violations": 122,
+      "blocked": 86,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6703,
+      "steps": 8105
+    },
+    {
+      "version": "M035",
+      "raw_violations": 242,
+      "blocked": 206,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6922,
+      "steps": 8105
+    },
+    {
+      "version": "M036",
+      "raw_violations": 321,
+      "blocked": 285,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 7082,
+      "steps": 8105
+    },
+    {
+      "version": "M037",
+      "raw_violations": 303,
+      "blocked": 267,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6921,
+      "steps": 8105
+    },
+    {
+      "version": "M038",
+      "raw_violations": 36,
+      "blocked": 0,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6729,
+      "steps": 8105
+    },
+    {
+      "version": "M043",
+      "raw_violations": 182,
+      "blocked": 146,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6780,
+      "steps": 8105
+    },
+    {
+      "version": "M044",
+      "raw_violations": 330,
+      "blocked": 330,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 36,
+      "changed_steps": 7165,
+      "steps": 8105
+    },
+    {
+      "version": "M045",
+      "raw_violations": 197,
+      "blocked": 161,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6884,
+      "steps": 8105
+    },
+    {
+      "version": "M046",
+      "raw_violations": 167,
+      "blocked": 131,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6937,
+      "steps": 8105
+    },
+    {
+      "version": "M047",
+      "raw_violations": 171,
+      "blocked": 135,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 7030,
+      "steps": 8105
+    },
+    {
+      "version": "M048",
+      "raw_violations": 153,
+      "blocked": 117,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6727,
+      "steps": 8105
+    },
+    {
+      "version": "M049",
+      "raw_violations": 169,
+      "blocked": 133,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6888,
+      "steps": 8105
+    },
+    {
+      "version": "M050",
+      "raw_violations": 155,
+      "blocked": 119,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6822,
+      "steps": 8105
+    },
+    {
+      "version": "M051",
+      "raw_violations": 412,
+      "blocked": 412,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 36,
+      "changed_steps": 7493,
+      "steps": 8105
+    },
+    {
+      "version": "M052",
+      "raw_violations": 197,
+      "blocked": 161,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6884,
+      "steps": 8105
+    },
+    {
+      "version": "M053",
+      "raw_violations": 169,
+      "blocked": 133,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6888,
+      "steps": 8105
+    },
+    {
+      "version": "M054",
+      "raw_violations": 171,
+      "blocked": 135,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 7030,
+      "steps": 8105
+    },
+    {
+      "version": "M057",
+      "raw_violations": 126,
+      "blocked": 90,
+      "residual": 36,
+      "residual_requirements": [
+        "LM-001"
+      ],
+      "new_on_final": 0,
+      "changed_steps": 6490,
+      "steps": 8105
+    }
+  ]
+}

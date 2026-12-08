@@ -1,0 +1,596 @@
+{
+  "target": "liquid_mixer",
+  "n": 38,
+  "exact_line": {
+    "top1": 0.34210526315789475,
+    "top3": 0.4473684210526316,
+    "top5": 0.5
+  },
+  "exact_line_excluding_deletions": {
+    "top1": 0.5416666666666666,
+    "top3": 0.7083333333333334,
+    "top5": 0.7916666666666666
+  },
+  "deletions_adjacent": {
+    "top1": 0.0,
+    "top3": 0.0,
+    "top5": 0.07142857142857142
+  },
+  "combined_with_adjacent_for_deletions": {
+    "top1": 0.34210526315789475,
+    "top3": 0.4473684210526316,
+    "top5": 0.5263157894736842
+  },
+  "rows": [
+    {
+      "mutant": "M006",
+      "line": 23,
+      "kind": "negation removed ! -> (none)",
+      "reqid": "LM-001",
+      "rank": 5,
+      "rank_adjacent": 5,
+      "top": [
+        30,
+        31,
+        34,
+        14,
+        23
+      ]
+    },
+    {
+      "mutant": "M007",
+      "line": 24,
+      "kind": "logical operator && -> ||",
+      "reqid": "LM-001",
+      "rank": 5,
+      "rank_adjacent": 4,
+      "top": [
+        30,
+        31,
+        14,
+        23,
+        24
+      ]
+    },
+    {
+      "mutant": "M008",
+      "line": 24,
+      "kind": "negation removed ! -> (none)",
+      "reqid": "LM-001",
+      "rank": 6,
+      "rank_adjacent": 5,
+      "top": [
+        30,
+        31,
+        34,
+        14,
+        23
+      ]
+    },
+    {
+      "mutant": "M009",
+      "line": 25,
+      "kind": "logical operator && -> ||",
+      "reqid": "LM-001",
+      "rank": 6,
+      "rank_adjacent": 5,
+      "top": [
+        30,
+        31,
+        14,
+        23,
+        24
+      ]
+    },
+    {
+      "mutant": "M010",
+      "line": 25,
+      "kind": "negation removed ! -> (none)",
+      "reqid": "LM-002",
+      "rank": 7,
+      "rank_adjacent": 6,
+      "top": [
+        33,
+        34,
+        14,
+        31,
+        23
+      ]
+    },
+    {
+      "mutant": "M012",
+      "line": 26,
+      "kind": "negation removed ! -> (none)",
+      "reqid": "LM-005",
+      "rank": 1,
+      "rank_adjacent": 1,
+      "top": [
+        26,
+        65,
+        42,
+        34,
+        50
+      ]
+    },
+    {
+      "mutant": "M014",
+      "line": 27,
+      "kind": "negation removed ! -> (none)",
+      "reqid": "LM-007",
+      "rank": 1,
+      "rank_adjacent": 1,
+      "top": [
+        27,
+        66,
+        50,
+        42,
+        34
+      ]
+    },
+    {
+      "mutant": "M016",
+      "line": 30,
+      "kind": "negation removed ! -> (none)",
+      "reqid": "LM-001",
+      "rank": 1,
+      "rank_adjacent": 1,
+      "top": [
+        30,
+        31,
+        14,
+        23,
+        24
+      ]
+    },
+    {
+      "mutant": "M017",
+      "line": 31,
+      "kind": "boolean constant true -> false",
+      "reqid": "LM-001",
+      "rank": 1,
+      "rank_adjacent": 1,
+      "top": [
+        31,
+        34,
+        14,
+        23,
+        24
+      ]
+    },
+    {
+      "mutant": "M018",
+      "line": 33,
+      "kind": "logical operator || -> &&",
+      "reqid": "LM-002",
+      "rank": 1,
+      "rank_adjacent": 1,
+      "top": [
+        33,
+        14,
+        31,
+        34,
+        23
+      ]
+    },
+    {
+      "mutant": "M019",
+      "line": 34,
+      "kind": "boolean constant false -> true",
+      "reqid": "LM-002",
+      "rank": 2,
+      "rank_adjacent": 2,
+      "top": [
+        14,
+        34,
+        23,
+        24,
+        25
+      ]
+    },
+    {
+      "mutant": "M021",
+      "line": 38,
+      "kind": "negation removed ! -> (none)",
+      "reqid": "LM-003",
+      "rank": 1,
+      "rank_adjacent": 1,
+      "top": [
+        38,
+        39,
+        42,
+        15,
+        25
+      ]
+    },
+    {
+      "mutant": "M022",
+      "line": 39,
+      "kind": "boolean constant true -> false",
+      "reqid": "LM-003",
+      "rank": 1,
+      "rank_adjacent": 1,
+      "top": [
+        39,
+        42,
+        15,
+        25,
+        38
+      ]
+    },
+    {
+      "mutant": "M023",
+      "line": 42,
+      "kind": "boolean constant false -> true",
+      "reqid": "LM-010",
+      "rank": 2,
+      "rank_adjacent": 2,
+      "top": [
+        15,
+        42,
+        25,
+        38,
+        41
+      ]
+    },
+    {
+      "mutant": "M025",
+      "line": 46,
+      "kind": "negation removed ! -> (none)",
+      "reqid": "LM-006",
+      "rank": 1,
+      "rank_adjacent": 1,
+      "top": [
+        46,
+        47,
+        16,
+        26,
+        49
+      ]
+    },
+    {
+      "mutant": "M027",
+      "line": 47,
+      "kind": "boolean constant true -> false",
+      "reqid": "LM-006",
+      "rank": 1,
+      "rank_adjacent": 1,
+      "top": [
+        47,
+        16,
+        26,
+        46,
+        49
+      ]
+    },
+    {
+      "mutant": "M028",
+      "line": 49,
+      "kind": "logical operator || -> &&",
+      "reqid": "LM-012",
+      "rank": 1,
+      "rank_adjacent": 1,
+      "top": [
+        49,
+        50,
+        16,
+        47,
+        26
+      ]
+    },
+    {
+      "mutant": "M029",
+      "line": 50,
+      "kind": "boolean constant false -> true",
+      "reqid": "LM-012",
+      "rank": 2,
+      "rank_adjacent": 2,
+      "top": [
+        16,
+        50,
+        26,
+        46,
+        49
+      ]
+    },
+    {
+      "mutant": "M031",
+      "line": 54,
+      "kind": "negation removed ! -> (none)",
+      "reqid": "LM-008",
+      "rank": 1,
+      "rank_adjacent": 1,
+      "top": [
+        54,
+        55,
+        17,
+        27,
+        57
+      ]
+    },
+    {
+      "mutant": "M033",
+      "line": 55,
+      "kind": "boolean constant true -> false",
+      "reqid": "LM-008",
+      "rank": 1,
+      "rank_adjacent": 1,
+      "top": [
+        55,
+        17,
+        27,
+        54,
+        57
+      ]
+    },
+    {
+      "mutant": "M034",
+      "line": 57,
+      "kind": "logical operator || -> &&",
+      "reqid": "LM-011",
+      "rank": 1,
+      "rank_adjacent": 1,
+      "top": [
+        57,
+        58,
+        17,
+        55,
+        27
+      ]
+    },
+    {
+      "mutant": "M035",
+      "line": 58,
+      "kind": "boolean constant false -> true",
+      "reqid": "LM-011",
+      "rank": 2,
+      "rank_adjacent": 2,
+      "top": [
+        17,
+        58,
+        27,
+        54,
+        57
+      ]
+    },
+    {
+      "mutant": "M036",
+      "line": 62,
+      "kind": "logical operator && -> ||",
+      "reqid": "LM-004",
+      "rank": 7,
+      "rank_adjacent": 7,
+      "top": [
+        41,
+        42,
+        15,
+        39,
+        25
+      ]
+    },
+    {
+      "mutant": "M037",
+      "line": 62,
+      "kind": "negation removed ! -> (none)",
+      "reqid": "LM-003",
+      "rank": 7,
+      "rank_adjacent": 7,
+      "top": [
+        38,
+        39,
+        42,
+        15,
+        25
+      ]
+    },
+    {
+      "mutant": "M038",
+      "line": 13,
+      "kind": "statement deleted",
+      "reqid": "LM-001",
+      "rank": null,
+      "rank_adjacent": 4,
+      "top": [
+        30,
+        31,
+        34,
+        14,
+        23
+      ]
+    },
+    {
+      "mutant": "M043",
+      "line": 31,
+      "kind": "statement deleted",
+      "reqid": "LM-001",
+      "rank": null,
+      "rank_adjacent": 18,
+      "top": [
+        34,
+        14,
+        24,
+        25,
+        33
+      ]
+    },
+    {
+      "mutant": "M044",
+      "line": 34,
+      "kind": "statement deleted",
+      "reqid": "LM-002",
+      "rank": null,
+      "rank_adjacent": 18,
+      "top": [
+        14,
+        31,
+        23,
+        30,
+        61
+      ]
+    },
+    {
+      "mutant": "M045",
+      "line": 39,
+      "kind": "statement deleted",
+      "reqid": "LM-003",
+      "rank": null,
+      "rank_adjacent": 18,
+      "top": [
+        42,
+        15,
+        41,
+        62,
+        34
+      ]
+    },
+    {
+      "mutant": "M046",
+      "line": 42,
+      "kind": "statement deleted",
+      "reqid": "LM-010",
+      "rank": null,
+      "rank_adjacent": 20,
+      "top": [
+        15,
+        39,
+        25,
+        38,
+        62
+      ]
+    },
+    {
+      "mutant": "M047",
+      "line": 47,
+      "kind": "statement deleted",
+      "reqid": "LM-006",
+      "rank": null,
+      "rank_adjacent": 22,
+      "top": [
+        16,
+        49,
+        64,
+        50,
+        42
+      ]
+    },
+    {
+      "mutant": "M048",
+      "line": 50,
+      "kind": "statement deleted",
+      "reqid": "LM-012",
+      "rank": null,
+      "rank_adjacent": 23,
+      "top": [
+        16,
+        47,
+        26,
+        46,
+        64
+      ]
+    },
+    {
+      "mutant": "M049",
+      "line": 55,
+      "kind": "statement deleted",
+      "reqid": "LM-008",
+      "rank": null,
+      "rank_adjacent": 24,
+      "top": [
+        17,
+        57,
+        63,
+        58,
+        50
+      ]
+    },
+    {
+      "mutant": "M050",
+      "line": 58,
+      "kind": "statement deleted",
+      "reqid": "LM-011",
+      "rank": null,
+      "rank_adjacent": 24,
+      "top": [
+        17,
+        55,
+        27,
+        54,
+        63
+      ]
+    },
+    {
+      "mutant": "M051",
+      "line": 61,
+      "kind": "statement deleted",
+      "reqid": "LM-002",
+      "rank": null,
+      "rank_adjacent": 28,
+      "top": [
+        12,
+        13,
+        14,
+        15,
+        16
+      ]
+    },
+    {
+      "mutant": "M052",
+      "line": 62,
+      "kind": "statement deleted",
+      "reqid": "LM-004",
+      "rank": null,
+      "rank_adjacent": 28,
+      "top": [
+        12,
+        13,
+        14,
+        15,
+        16
+      ]
+    },
+    {
+      "mutant": "M053",
+      "line": 63,
+      "kind": "statement deleted",
+      "reqid": "LM-011",
+      "rank": null,
+      "rank_adjacent": 25,
+      "top": [
+        42,
+        34,
+        50,
+        58,
+        12
+      ]
+    },
+    {
+      "mutant": "M054",
+      "line": 64,
+      "kind": "statement deleted",
+      "reqid": "LM-012",
+      "rank": null,
+      "rank_adjacent": 30,
+      "top": [
+        12,
+        13,
+        14,
+        15,
+        16
+      ]
+    },
+    {
+      "mutant": "M057",
+      "line": 68,
+      "kind": "statement deleted",
+      "reqid": "LM-001",
+      "rank": null,
+      "rank_adjacent": null,
+      "top": [
+        30,
+        31,
+        34,
+        14,
+        23
+      ]
+    }
+  ]
+}

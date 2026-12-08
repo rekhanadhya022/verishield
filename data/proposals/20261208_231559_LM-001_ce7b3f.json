@@ -1,0 +1,306 @@
+{
+  "id": "20261208_231559_LM-001_ce7b3f",
+  "created": "2026-12-08T23:17:13",
+  "target": "liquid_mixer",
+  "reqid": "LM-001",
+  "fretish": "when start_button liquid_mixer shall immediately satisfy if ! liquid_level_1 then valve_0",
+  "rationale": "While not liquid level 1 is reached, when start button is pressed the liquid mixer components shall open valve 0",
+  "failing_traces": 36,
+  "total_traces": 221,
+  "localization": [
+    {
+      "line": 30,
+      "code": "if (start_rise && !in->liquid_level_1) {",
+      "score": 1.4036,
+      "in_slice": true,
+      "failed_hits": 36,
+      "passed_hits": 185
+    },
+    {
+      "line": 31,
+      "code": "valve_0_on = true;                                   /* LM-001 */",
+      "score": 0.9447,
+      "in_slice": true,
+      "failed_hits": 36,
+      "passed_hits": 146
+    },
+    {
+      "line": 34,
+      "code": "valve_0_on = false;                                  /* LM-002, LM-009 */",
+      "score": 0.4131,
+      "in_slice": true,
+      "failed_hits": 36,
+      "passed_hits": 175
+    },
+    {
+      "line": 14,
+      "code": "valve_0_on = false;",
+      "score": 0.4036,
+      "in_slice": true,
+      "failed_hits": 36,
+      "passed_hits": 185
+    },
+    {
+      "line": 23,
+      "code": "bool start_rise     = in->start_button       && !prev.start_button;",
+      "score": 0.4036,
+      "in_slice": true,
+      "failed_hits": 36,
+      "passed_hits": 185
+    }
+  ],
+  "regression_test": {
+    "inputs": [
+      {
+        "start_button": true,
+        "emergency_button": true,
+        "liquid_level_1": false,
+        "liquid_level_2": false,
+        "timer_60sec_expire": false,
+        "timer_120sec_expire": false
+      }
+    ],
+    "expected": "requirement holds at every step",
+    "fails_on_current_code": true
+  },
+  "attempts": [
+    {
+      "kind": "llm",
+      "explanation": "The valve_0_on variable should be set to true when the start button is pressed and the liquid level is not at level 1.",
+      "edits": [
+        {
+          "line": 31,
+          "new": "valve_0_on = true;                                   /* LM-001 */"
+        }
+      ],
+      "ok": false,
+      "regression_test_passes": false,
+      "still_failing_traces": 36,
+      "newly_broken": [],
+      "reason": "LM-001 still fails on 36 trace(s)"
+    },
+    {
+      "kind": "llm",
+      "explanation": "The issue is that valve_0_on is set to false when the liquid level reaches level 1 or an emergency occurs, but it should remain true if the start button is pressed and the liquid level is not at level 1.",
+      "edits": [
+        {
+          "line": 34,
+          "new": "valve_0_on = true;                                  /* LM-002, LM-009 */"
+        }
+      ],
+      "ok": false,
+      "regression_test_passes": true,
+      "still_failing_traces": 0,
+      "newly_broken": [
+        "LM-002",
+        "LM-009"
+      ],
+      "reason": "breaks LM-002, LM-009"
+    },
+    {
+      "kind": "llm",
+      "explanation": "The requirement states that when the start button is pressed and the liquid level is not 1, valve 0 should open. The current code opens valve 0 only when the start button rises and the liquid level is not 1, but it closes valve 0 when the liquid level rises or when an emergency button is pressed. We need to ensure that valve 0 remains open when the start button is pressed until the liquid level reaches 1.",
+      "edits": [
+        {
+          "line": 34,
+          "new": "valve_0_on = !in->liquid_level_1;  // LM-002, LM-009"
+        }
+      ],
+      "ok": false,
+      "regression_test_passes": true,
+      "still_failing_traces": 0,
+      "newly_broken": [
+        "LM-009"
+      ],
+      "reason": "breaks LM-009"
+    },
+    {
+      "kind": "template",
+      "explanation": "logical operator && -> || on line 30",
+      "edits": [
+        {
+          "line": 30,
+          "new": "if (start_rise || !in->liquid_level_1) {"
+        }
+      ],
+      "ok": false,
+      "regression_test_passes": false,
+      "still_failing_traces": 36,
+      "newly_broken": [],
+      "reason": "LM-001 still fails on 36 trace(s)"
+    },
+    {
+      "kind": "template",
+      "explanation": "negation removed ! -> (none) on line 30",
+      "edits": [
+        {
+          "line": 30,
+          "new": "if (start_rise && in->liquid_level_1) {"
+        }
+      ],
+      "ok": false,
+      "regression_test_passes": false,
+      "still_failing_traces": 174,
+      "newly_broken": [],
+      "reason": "LM-001 still fails on 174 trace(s)"
+    },
+    {
+      "kind": "template",
+      "explanation": "add condition '|| in->start_button' on line 30",
+      "edits": [
+        {
+          "line": 30,
+          "new": "if (start_rise && !in->liquid_level_1 || in->start_button) {"
+        }
+      ],
+      "ok": false,
+      "regression_test_passes": false,
+      "still_failing_traces": 36,
+      "newly_broken": [],
+      "reason": "LM-001 still fails on 36 trace(s)"
+    },
+    {
+      "kind": "template",
+      "explanation": "boolean constant true -> false on line 31",
+      "edits": [
+        {
+          "line": 31,
+          "new": "valve_0_on = false;                                   /* LM-001 */"
+        }
+      ],
+      "ok": false,
+      "regression_test_passes": false,
+      "still_failing_traces": 182,
+      "newly_broken": [],
+      "reason": "LM-001 still fails on 182 trace(s)"
+    },
+    {
+      "kind": "template",
+      "explanation": "statement deleted on line 31",
+      "edits": [
+        {
+          "line": 31,
+          "new": "/* deleted: valve_0_on = true; */                                   /* LM-001 */"
+        }
+      ],
+      "ok": false,
+      "regression_test_passes": false,
+      "still_failing_traces": 182,
+      "newly_broken": [],
+      "reason": "LM-001 still fails on 182 trace(s)"
+    },
+    {
+      "kind": "template",
+      "explanation": "boolean constant false -> true on line 34",
+      "edits": [
+        {
+          "line": 34,
+          "new": "valve_0_on = true;                                  /* LM-002, LM-009 */"
+        }
+      ],
+      "ok": false,
+      "regression_test_passes": true,
+      "still_failing_traces": 0,
+      "newly_broken": [
+        "LM-002",
+        "LM-009"
+      ],
+      "reason": "breaks LM-002, LM-009"
+    },
+    {
+      "kind": "template",
+      "explanation": "statement deleted on line 34",
+      "edits": [
+        {
+          "line": 34,
+          "new": "/* deleted: valve_0_on = false; */                                  /* LM-002, LM-009 */"
+        }
+      ],
+      "ok": false,
+      "regression_test_passes": true,
+      "still_failing_traces": 0,
+      "newly_broken": [
+        "LM-002",
+        "LM-009"
+      ],
+      "reason": "breaks LM-002, LM-009"
+    },
+    {
+      "kind": "template",
+      "explanation": "boolean constant false -> true on line 14",
+      "edits": [
+        {
+          "line": 14,
+          "new": "valve_0_on = true;"
+        }
+      ],
+      "ok": false,
+      "regression_test_passes": false,
+      "still_failing_traces": 36,
+      "newly_broken": [],
+      "reason": "LM-001 still fails on 36 trace(s)"
+    },
+    {
+      "kind": "template",
+      "explanation": "statement deleted on line 14",
+      "edits": [
+        {
+          "line": 14,
+          "new": "/* deleted: valve_0_on = false; */"
+        }
+      ],
+      "ok": false,
+      "regression_test_passes": false,
+      "still_failing_traces": 36,
+      "newly_broken": [],
+      "reason": "LM-001 still fails on 36 trace(s)"
+    },
+    {
+      "kind": "template",
+      "explanation": "logical operator && -> || on line 23",
+      "edits": [
+        {
+          "line": 23,
+          "new": "bool start_rise     = in->start_button       || !prev.start_button;"
+        }
+      ],
+      "ok": false,
+      "regression_test_passes": false,
+      "still_failing_traces": 36,
+      "newly_broken": [],
+      "reason": "LM-001 still fails on 36 trace(s)"
+    },
+    {
+      "kind": "template",
+      "explanation": "negation removed ! -> (none) on line 23",
+      "edits": [
+        {
+          "line": 23,
+          "new": "bool start_rise     = in->start_button       && prev.start_button;"
+        }
+      ],
+      "ok": false,
+      "regression_test_passes": false,
+      "still_failing_traces": 178,
+      "newly_broken": [],
+      "reason": "LM-001 still fails on 178 trace(s)"
+    },
+    {
+      "kind": "requirement",
+      "explanation": "The original requirements conflict when both start_button and emergency_button are active and liquid_level_1 is low. The corrected requirement adds an exception for the emergency_button to override the start_button condition.",
+      "fretish": "when start_button liquid_mixer shall immediately satisfy if (! liquid_level_1 & ! emergency_button) then valve_0",
+      "ok": true,
+      "pt": "(H ((start_button & (Z (! start_button))) -> (((! liquid_level_1) & (! emergency_button)) -> valve_0)))",
+      "still_failing_traces": 0,
+      "reason": "valid: current code satisfies the corrected requirement on all traces"
+    }
+  ],
+  "status": "requirement_fix_proposed",
+  "code_fix": null,
+  "requirement_fix": {
+    "fretish": "when start_button liquid_mixer shall immediately satisfy if (! liquid_level_1 & ! emergency_button) then valve_0",
+    "pt": "(H ((start_button & (Z (! start_button))) -> (((! liquid_level_1) & (! emergency_button)) -> valve_0)))",
+    "explanation": "The original requirements conflict when both start_button and emergency_button are active and liquid_level_1 is low. The corrected requirement adds an exception for the emergency_button to override the start_button condition."
+  },
+  "decision": null
+}

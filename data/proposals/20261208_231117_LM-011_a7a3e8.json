@@ -1,0 +1,138 @@
+{
+  "id": "20261208_231117_LM-011_a7a3e8",
+  "created": "2026-12-08T23:13:21",
+  "target": "liquid_mixer",
+  "reqid": "LM-011",
+  "fretish": "when emergency_button the liquid_mixer shall immediately satisfy ! valve_2",
+  "rationale": "When emergency button is pressed occurs, the liquid mixer controller shall close valve 2.",
+  "failing_traces": 73,
+  "total_traces": 221,
+  "localization": [
+    {
+      "line": 57,
+      "code": "if (in->timer_120sec_expire) {",
+      "score": 1.5747,
+      "in_slice": true,
+      "failed_hits": 73,
+      "passed_hits": 148
+    },
+    {
+      "line": 58,
+      "code": "drain = false;                                       /* LM-008 stop, LM-011 */",
+      "score": 1.0953,
+      "in_slice": true,
+      "failed_hits": 73,
+      "passed_hits": 133
+    },
+    {
+      "line": 17,
+      "code": "drain = false;",
+      "score": 1.0747,
+      "in_slice": true,
+      "failed_hits": 73,
+      "passed_hits": 148
+    },
+    {
+      "line": 55,
+      "code": "drain = true;                                        /* LM-008 */",
+      "score": 0.7409,
+      "in_slice": true,
+      "failed_hits": 73,
+      "passed_hits": 60
+    },
+    {
+      "line": 27,
+      "code": "bool t60_rise       = in->timer_60sec_expire && !prev.timer_60sec_expire;",
+      "score": 0.5747,
+      "in_slice": true,
+      "failed_hits": 73,
+      "passed_hits": 148
+    }
+  ],
+  "regression_test": {
+    "inputs": [
+      {
+        "start_button": false,
+        "emergency_button": false,
+        "liquid_level_1": false,
+        "liquid_level_2": false,
+        "timer_60sec_expire": true,
+        "timer_120sec_expire": false
+      },
+      {
+        "start_button": false,
+        "emergency_button": true,
+        "liquid_level_1": false,
+        "liquid_level_2": false,
+        "timer_60sec_expire": true,
+        "timer_120sec_expire": false
+      }
+    ],
+    "expected": "requirement holds at every step",
+    "fails_on_current_code": true
+  },
+  "attempts": [
+    {
+      "kind": "llm",
+      "explanation": "The line setting drain to false when timer_120sec_expire is true should be removed to ensure valve_2 is closed when the timer expires.",
+      "edits": [
+        {
+          "line": 58,
+          "new": "drain = false;"
+        }
+      ],
+      "ok": false,
+      "regression_test_passes": false,
+      "still_failing_traces": 73,
+      "newly_broken": [],
+      "reason": "LM-011 still fails on 73 trace(s)"
+    },
+    {
+      "kind": "llm",
+      "explanation": "The issue is that valve_2 is not being reset when the emergency button is pressed. We need to ensure that valve_2 is closed when the emergency button is pressed.",
+      "edits": [
+        {
+          "line": 58,
+          "new": "drain = false; valve_2 = false;"
+        }
+      ],
+      "ok": false,
+      "reason": "does not compile: 1 error generated."
+    },
+    {
+      "kind": "llm",
+      "explanation": "The previous edit was rejected because it caused a compilation error. The correct line to fix is line 58, where the drain variable should be set to false when the 120-second timer expires. Additionally, we need to ensure that valve_2 is also set to false to satisfy the requirement.",
+      "edits": [
+        {
+          "line": 58,
+          "new": "drain = false; valve_2 = false;"
+        }
+      ],
+      "ok": false,
+      "reason": "does not compile: 1 error generated."
+    },
+    {
+      "kind": "template",
+      "explanation": "add condition '|| in->emergency_button' on line 57",
+      "edits": [
+        {
+          "line": 57,
+          "new": "if (in->timer_120sec_expire || in->emergency_button) {"
+        }
+      ],
+      "ok": true,
+      "regression_test_passes": true,
+      "still_failing_traces": 0,
+      "newly_broken": [],
+      "reason": "valid"
+    }
+  ],
+  "status": "code_fix_proposed",
+  "code_fix": {
+    "source": "/* Liquid mixer controller. See lm.h. */\n#include \"lm.h\"\n\nstatic lm_inputs prev;          /* inputs at the previous step (all false at start) */\nstatic bool valve_0_on;         /* LM-001 / LM-002 / LM-009 */\nstatic bool fill_tank_1;        /* LM-003: open valve 1 after level 1, until emergency */\nstatic bool stirring;           /* LM-006: stir after level 2, until 60 s timer or emergency */\nstatic bool drain;              /* LM-008: open valve 2 after 60 s timer, until 120 s timer or emergency */\n\nvoid lm_reset(void)\n{\n    lm_inputs zero = {0};\n    prev = zero;\n    valve_0_on = false;\n    fill_tank_1 = false;\n    stirring = false;\n    drain = false;\n}\n\nvoid lm_step(const lm_inputs *in, lm_outputs *out)\n{\n    /* FRET \"when X\" triggers on the step where X becomes true. */\n    bool start_rise     = in->start_button       && !prev.start_button;\n    bool emergency_rise = in->emergency_button   && !prev.emergency_button;\n    bool level_1_rise   = in->liquid_level_1     && !prev.liquid_level_1;\n    bool level_2_rise   = in->liquid_level_2     && !prev.liquid_level_2;\n    bool t60_rise       = in->timer_60sec_expire && !prev.timer_60sec_expire;\n\n    /* Valve 0: open on start (if tank not at level 1), close at level 1 or emergency. */\n    if (start_rise && !in->liquid_level_1) {\n        valve_0_on = true;                                   /* LM-001 */\n    }\n    if (level_1_rise || emergency_rise) {\n        valve_0_on = false;                                  /* LM-002, LM-009 */\n    }\n\n    /* Valve 1: after level 1 is reached, until emergency; closed at level 2. */\n    if (level_1_rise && !in->emergency_button) {\n        fill_tank_1 = true;                                  /* LM-003 */\n    }\n    if (in->emergency_button) {\n        fill_tank_1 = false;                                 /* LM-003 stop, LM-010 */\n    }\n\n    /* Stirring motor: after level 2, until 60 s timer expires or emergency. */\n    if (level_2_rise && !(in->timer_60sec_expire || in->emergency_button)) {\n        stirring = true;                                     /* LM-006 */\n    }\n    if (in->timer_60sec_expire || in->emergency_button) {\n        stirring = false;                                    /* LM-006 stop, LM-012 */\n    }\n\n    /* Valve 2: after 60 s timer expires, until 120 s timer expires or emergency. */\n    if (t60_rise && !(in->timer_120sec_expire || in->emergency_button)) {\n        drain = true;                                        /* LM-008 */\n    }\n    if (in->timer_120sec_expire || in->emergency_button) {\n        drain = false;                                       /* LM-008 stop, LM-011 */\n    }\n\n    out->valve_0            = valve_0_on;\n    out->valve_1            = fill_tank_1 && !in->liquid_level_2;   /* LM-003, LM-004 */\n    out->valve_2            = drain;\n    out->stirring_motor     = stirring;\n    out->timer_60sec_start  = level_2_rise;                  /* LM-005 */\n    out->timer_120sec_start = t60_rise;                      /* LM-007 */\n\n    prev = *in;\n}\n",
+    "method": "template",
+    "diff": "--- lm.c (current)\n+++ lm.c (proposed)\n@@ -54,7 +54,7 @@\n     if (t60_rise && !(in->timer_120sec_expire || in->emergency_button)) {\n         drain = true;                                        /* LM-008 */\n     }\n-    if (in->timer_120sec_expire) {\n+    if (in->timer_120sec_expire || in->emergency_button) {\n         drain = false;                                       /* LM-008 stop, LM-011 */\n     }\n \n"
+  },
+  "requirement_fix": null,
+  "decision": null
+}
