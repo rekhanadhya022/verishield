@@ -34,12 +34,21 @@ st.set_page_config(page_title="VeriShield", page_icon=":material/shield:", layou
 # ================================================================ style (neutral palette)
 
 INK, MUTED, LINE, PANEL, ACCENT = "#1F2933", "#6B7280", "#E5E7EB", "#F8F9FA", "#3E5A73"
+OK_C, WARN_C, BAD_C, TEAL = "#2F7D5B", "#B7791F", "#B04A4A", "#2C7A7B"
 
 st.markdown(f"""
 <style>
   .block-container {{ padding-top: 2.2rem; max-width: 1350px; }}
   h1, h2, h3 {{ color: {INK}; letter-spacing: -0.01em; }}
-  .vs-header {{ border-bottom: 1px solid {LINE}; padding-bottom: .8rem; margin-bottom: 1.2rem; }}
+  .vs-header {{ border-bottom: 1px solid {LINE}; padding-bottom: .8rem; margin-bottom: 1.2rem;
+                position: relative; }}
+  .vs-header::after {{ content: ""; position: absolute; left: 0; bottom: -1px; width: 64px; height: 3px;
+                       background: linear-gradient(90deg, {ACCENT}, {TEAL}); border-radius: 2px; }}
+  .vs-kpi {{ border-top: 3px solid {ACCENT} !important; }}
+  .vs-kpi.ok {{ border-top-color: {OK_C} !important; }}
+  .vs-kpi.warn {{ border-top-color: {WARN_C} !important; }}
+  .vs-kpi.bad {{ border-top-color: {BAD_C} !important; }}
+  .vs-kpi.teal {{ border-top-color: {TEAL} !important; }}
   .vs-header .t {{ font-size: 1.65rem; font-weight: 650; color: {INK}; }}
   .vs-header .s {{ color: {MUTED}; font-size: .92rem; margin-top: .15rem; }}
   .vs-eyebrow {{ text-transform: uppercase; font-size: .72rem; letter-spacing: .08em;
@@ -53,16 +62,17 @@ st.markdown(f"""
   .vs-steps {{ display: grid; grid-template-columns: repeat(6, 1fr); gap: .6rem; }}
   .vs-step {{ border: 1px solid {LINE}; border-radius: 8px; padding: .75rem .8rem; background: #fff;
               position: relative; }}
-  .vs-step.done {{ border-left: 3px solid {ACCENT}; }}
-  .vs-step.part {{ border-left: 3px solid #9AA5B1; }}
+  .vs-step.done {{ border-left: 3px solid {OK_C}; background: linear-gradient(180deg, #F3F9F6, #fff 60%); }}
+  .vs-step.part {{ border-left: 3px solid {WARN_C}; background: linear-gradient(180deg, #FDF8EE, #fff 60%); }}
   .vs-step.todo {{ border-left: 3px solid {LINE}; background: {PANEL}; }}
   .vs-step .num {{ font-size: .7rem; color: {MUTED}; font-weight: 600; letter-spacing: .05em; }}
   .vs-step .name {{ font-weight: 600; color: {INK}; margin: .15rem 0 .25rem; font-size: .92rem; }}
   .vs-step .desc {{ font-size: .78rem; color: {MUTED}; min-height: 2.4em; }}
   .vs-pill {{ display: inline-block; font-size: .7rem; padding: .1rem .5rem; border-radius: 999px;
               border: 1px solid {LINE}; color: {MUTED}; background: #fff; margin-top: .45rem; }}
-  .vs-pill.ok {{ border-color: {ACCENT}; color: {ACCENT}; }}
-  .vs-pill.bad {{ border-color: #9AA5B1; color: {INK}; background: {PANEL}; }}
+  .vs-pill.ok {{ border-color: {OK_C}; color: {OK_C}; background: #EEF7F2; }}
+  .vs-pill.warn {{ border-color: {WARN_C}; color: {WARN_C}; background: #FDF6E7; }}
+  .vs-pill.bad {{ border-color: {BAD_C}; color: {BAD_C}; background: #FBEFEF; }}
   .vs-mono {{ font-family: ui-monospace, Consolas, monospace; font-size: .82rem; color: {INK};
               background: {PANEL}; border: 1px solid {LINE}; border-radius: 6px; padding: .5rem .65rem;
               white-space: pre-wrap; word-break: break-word; }}
@@ -89,9 +99,9 @@ def eyebrow(text: str) -> None:
     st.markdown(f'<div class="vs-eyebrow">{html.escape(text)}</div>', unsafe_allow_html=True)
 
 
-def kpi(col, value: str, label: str, note: str = "") -> None:
+def kpi(col, value: str, label: str, note: str = "", tone: str = "") -> None:
     n = f'<div class="n">{html.escape(note)}</div>' if note else ""
-    col.markdown(f'<div class="vs-card vs-kpi"><div class="v">{html.escape(value)}</div>'
+    col.markdown(f'<div class="vs-card vs-kpi {tone}"><div class="v">{html.escape(value)}</div>'
                  f'<div class="l">{html.escape(label)}</div>{n}</div>', unsafe_allow_html=True)
 
 
@@ -194,11 +204,17 @@ STAGES = [
     ("01", "SRS → FRETish", "Local LLM drafts formal requirements", "done"),
     ("02", "FRET", "Formalises to temporal logic", "done"),
     ("03", "Req–code check", "Traces of C code vs FRET formulas", "done"),
-    ("04", "Copilot", "Hard real-time C monitors", "part"),
-    ("05", "Ogma + Shield", "Block unsafe value, apply fallback", "todo"),
-    ("06", "Feedback", "Trace → fix + test → approval", "todo"),
+    ("04", "Copilot", "Hard real-time C monitors", "done"),
+    ("05", "Ogma + Shield", "Block unsafe value, apply fallback", "done"),
+    ("06", "Feedback", "Trace → fix + test → approval", "done"),
 ]
-STAGE_LABEL = {"done": ("working", "ok"), "part": ("tools installed", ""), "todo": ("not built", "")}
+STAGE_LABEL = {"done": ("working", "ok"), "part": ("tools installed", "warn"), "todo": ("not built", "")}
+
+
+def tone_for(rate, good: float = 0.9, ok: float = 0.6) -> str:
+    if rate is None:
+        return ""
+    return "ok" if rate >= good else ("warn" if rate >= ok else "bad")
 
 
 def page_overview() -> None:
@@ -211,14 +227,17 @@ def page_overview() -> None:
     tools = tool_status()
 
     c = st.columns(4)
-    kpi(c[0], f"{sum(ok for ok, _ in tools.values())}/{len(tools)}", "Tools ready", "this workstation")
-    kpi(c[1], str(len(load_accepted())), "Accepted formal requirements", "engineer-approved")
+    n_ok = sum(ok for ok, _ in tools.values())
+    kpi(c[0], f"{n_ok}/{len(tools)}", "Tools ready", "this workstation",
+        "ok" if n_ok == len(tools) else "warn")
+    kpi(c[1], str(len(load_accepted())), "Accepted formal requirements", "engineer-approved", "teal")
     kpi(c[2], pct(ev_s.get("fret_valid_rate")) if ev_s else "–", "LLM output accepted by FRET",
-        f"n = {ev_s['n']} · {ev.name[9:24]}" if ev_s else "no run yet")
+        f"n = {ev_s['n']} · {ev.name[9:24]}" if ev_s else "no run yet",
+        tone_for(ev_s.get("fret_valid_rate") if ev_s else None, 0.8, 0.6))
     if rc_d:
         n_req = len({m["reqid"] for m in rc_d["mismatches"]})
         kpi(c[3], f"{n_req}/{rc_d['requirements']}", "Requirements with code mismatch",
-            f"{rc_d['target']} · {rc_d['steps']:,} steps checked")
+            f"{rc_d['target']} · {rc_d['steps']:,} steps checked", "bad" if n_req else "ok")
     else:
         kpi(c[3], "–", "Requirements with code mismatch", "no check yet")
 
@@ -443,10 +462,10 @@ def page_codecheck() -> None:
         return
     by = rep.by_requirement()
     c = st.columns(4)
-    kpi(c[0], str(rep.requirements), "Requirements checked")
+    kpi(c[0], str(rep.requirements), "Requirements checked", tone="teal")
     kpi(c[1], f"{rep.traces:,}", "Traces", "random + simultaneous-edge")
     kpi(c[2], f"{rep.steps:,}", "Steps evaluated")
-    kpi(c[3], str(len(by)), "Requirements with mismatch")
+    kpi(c[3], str(len(by)), "Requirements with mismatch", tone="bad" if by else "ok")
 
     eyebrow("Result per requirement")
     all_ids = sorted({r.reqid for r in dataset.load_all() if r.project == spec["fret_project"]})
@@ -480,9 +499,11 @@ def page_evaluation() -> None:
     s = data["summary"]
 
     c = st.columns(4)
-    kpi(c[0], pct(s.get("fret_valid_rate")), "Accepted by NASA FRET", f"n = {s['n']}")
-    kpi(c[1], pct(s.get("formula_match_rate")), "Same FRET formula as reference", "lower bound on correct meaning")
-    kpi(c[2], pct(s.get("exact_rate")), "Exact text match")
+    kpi(c[0], pct(s.get("fret_valid_rate")), "Accepted by NASA FRET", f"n = {s['n']}",
+        tone_for(s.get("fret_valid_rate"), 0.8, 0.6))
+    kpi(c[1], pct(s.get("formula_match_rate")), "Same FRET formula as reference",
+        "lower bound on correct meaning", tone_for(s.get("formula_match_rate"), 0.6, 0.2))
+    kpi(c[2], pct(s.get("exact_rate")), "Exact text match", tone="teal")
     kpi(c[3], f"{s.get('mean_seconds', 0):.1f} s", "Mean time per requirement",
         f"{s.get('mean_attempts', 0):.2f} attempts on average")
 
@@ -513,9 +534,11 @@ def page_evaluation() -> None:
         st.divider()
         header("Fault seeding", f"{m['target']} · {m['mutants']} mutants · {m['traces']} traces · {mut.name}")
         c = st.columns(5)
-        kpi(c[0], pct(m["detection_rate"]), "Detection rate", "killed / behaviour-changing")
-        kpi(c[1], str(m["killed"]), "Killed", "new requirement violation")
-        kpi(c[2], str(m["survived"]), "Survived", "behaviour changed, no requirement broken")
+        kpi(c[0], pct(m["detection_rate"]), "Detection rate", "killed / behaviour-changing",
+            tone_for(m["detection_rate"], 0.9, 0.6))
+        kpi(c[1], str(m["killed"]), "Killed", "new requirement violation", "ok")
+        kpi(c[2], str(m["survived"]), "Survived", "behaviour changed, no requirement broken",
+            "warn" if m["survived"] else "ok")
         kpi(c[3], str(m["equivalent"]), "Equivalent", "same outputs on every trace")
         kpi(c[4], str(m["invalid"]), "Invalid", "did not compile")
         mr = pd.DataFrame(m["rows"])
@@ -525,6 +548,213 @@ def page_evaluation() -> None:
         st.dataframe(mr[mr["status"].isin(status or [])][
                          ["id", "status", "line", "kind", "mutated", "new_violations"]],
                      hide_index=True, width="stretch")
+
+
+PROPOSALS = DATA / "proposals"
+
+
+def _load_proposals() -> list[dict]:
+    if not PROPOSALS.exists():
+        return []
+    out = []
+    for p in sorted(PROPOSALS.glob("*.json"), reverse=True):
+        try:
+            d = json.loads(p.read_text(encoding="utf-8"))
+            d["_path"] = str(p)
+            out.append(d)
+        except json.JSONDecodeError:
+            continue
+    return out
+
+
+def _decide(prop: dict, decision: str, note: str) -> None:
+    prop = {k: v for k, v in prop.items() if k != "_path"}
+    path = PROPOSALS / f"{prop['id']}.json"
+    prop["decision"] = {"decision": decision, "note": note,
+                        "time": datetime.now().isoformat(timespec="seconds")}
+    if decision == "approved" and prop.get("code_fix"):
+        spec = json.loads((TARGETS / prop["target"] / "target.json").read_text(encoding="utf-8"))
+        target_src = TARGETS / prop["target"] / spec["controller"]["source"]
+        backup = DATA / "backups" / f"{prop['id']}_{target_src.name}"
+        backup.parent.mkdir(parents=True, exist_ok=True)
+        backup.write_text(target_src.read_text(encoding="utf-8"), encoding="utf-8")
+        target_src.write_text(prop["code_fix"]["source"], encoding="utf-8")
+        prop["decision"]["backup"] = str(backup)
+    if decision == "approved" and prop.get("requirement_fix"):
+        acc = [a for a in load_accepted() if a["id"] != prop["reqid"]]
+        acc.append({"id": prop["reqid"], "srs": prop.get("rationale", ""),
+                    "fretish": prop["requirement_fix"]["fretish"], "component": prop["target"],
+                    "pt": prop["requirement_fix"]["pt"], "edited_by_engineer": False,
+                    "accepted_at": prop["decision"]["time"], "source": "feedback requirement fix"})
+        save_accepted(acc)
+    path.write_text(json.dumps(prop, indent=2), encoding="utf-8")
+    audit(f"proposal_{decision}", id=prop["id"], reqid=prop["reqid"], status=prop["status"], note=note)
+
+
+def page_feedback() -> None:
+    header("Feedback", "Violation → requirement and ranked code lines → proposed fix + regression test "
+                       "→ engineer decision. Nothing changes without approval.")
+    targets = sorted(p.parent.name for p in TARGETS.glob("*/target.json"))
+
+    with st.container(border=True):
+        eyebrow("Analyse a violation")
+        c = st.columns([1.3, 1, 2, 1.1])
+        tgt = c[0].selectbox("Target", targets, key="fb_target")
+        spec = json.loads((TARGETS / tgt / "target.json").read_text(encoding="utf-8"))
+        rep = st.session_state.get("codecheck")
+        found = sorted(rep.by_requirement()) if rep and rep.target == spec["name"] else []
+        all_ids = sorted({r.reqid for r in dataset.load_all() if r.project == spec["fret_project"]})
+        reqid = c[1].selectbox("Requirement", found or all_ids,
+                               help="Requirements with mismatches from the last Code check are listed first")
+        up = c[2].file_uploader("Controller source to analyse (optional, e.g. a faulty version)",
+                                type=["c"], key="fb_src")
+        c[3].markdown("<div style='height:1.75rem'></div>", unsafe_allow_html=True)
+        go = c[3].button("Analyse", type="primary", icon=":material/troubleshoot:", width="stretch")
+        if go:
+            from feedback import propose
+            src = up.read().decode("utf-8-sig") if up else None
+            with st.spinner("Minimising failing trace · localising · asking the local LLM · validating"):
+                try:
+                    p = propose.propose(TARGETS / tgt, reqid, src)
+                except Exception as e:
+                    st.error(str(e))
+                    p = None
+            if p:
+                audit("proposal_created", id=p["id"], reqid=reqid, status=p["status"])
+                if p["status"] == "no_violation":
+                    st.info(f"{reqid} holds on all traces for this code. Nothing to fix.")
+                else:
+                    st.toast(f"Proposal {p['status'].replace('_', ' ')}")
+
+    props = _load_proposals()
+    if not props:
+        st.markdown('<div class="vs-note">No proposals yet.</div>', unsafe_allow_html=True)
+        return
+    eyebrow("Proposals")
+    labels = {p["id"]: f"{p['reqid']} · {p['status'].replace('_', ' ')} · "
+                       f"{(p.get('decision') or {}).get('decision', 'pending')} · {p['created'].replace('T', ' ')}"
+              for p in props if p.get("status") != "no_violation"}
+    if not labels:
+        return
+    pid = st.selectbox("Proposal", list(labels), format_func=labels.get, label_visibility="collapsed")
+    p = next(x for x in props if x["id"] == pid)
+
+    c = st.columns(4)
+    kpi(c[0], p["reqid"], "Violated requirement", p["fretish"][:60])
+    kpi(c[1], f"{p['failing_traces']}/{p['total_traces']}", "Failing traces")
+    kpi(c[2], str(len(p["regression_test"]["inputs"])), "Regression test steps", "minimised failing trace")
+    method = (p.get("code_fix") or {}).get("method") or ("requirement" if p.get("requirement_fix") else "–")
+    kpi(c[3], p["status"].replace("_", " "), "Result", f"by: {method}",
+        "ok" if p["status"] == "code_fix_proposed" else ("warn" if p["status"] == "requirement_fix_proposed" else "bad"))
+
+    left, right = st.columns([1, 1.25])
+    with left:
+        eyebrow("Where (ranked code lines)")
+        loc = pd.DataFrame(p["localization"])[["line", "code", "score", "in_slice"]]
+        st.dataframe(loc, hide_index=True, width="stretch",
+                     column_config={"score": st.column_config.ProgressColumn(min_value=0, max_value=2,
+                                                                             format="%.2f")})
+        eyebrow("Regression test")
+        st.dataframe(pd.DataFrame(p["regression_test"]["inputs"]).astype(int).T
+                     .rename(columns=lambda i: f"t{i}"), width="stretch")
+        st.caption("Fails on the current code. Must pass after the fix (checked by the tool).")
+    with right:
+        if p.get("code_fix"):
+            eyebrow("Proposed code change")
+            st.code(p["code_fix"]["diff"], language="diff")
+        if p.get("requirement_fix"):
+            eyebrow("Proposed requirement correction")
+            st.caption("Code fixes for this requirement break other requirements → requirement conflict.")
+            mono(f"current  : {p['fretish']}\nproposed : {p['requirement_fix']['fretish']}")
+            st.caption(p["requirement_fix"].get("explanation", ""))
+        if not p.get("code_fix") and not p.get("requirement_fix"):
+            st.warning("No candidate passed validation. The engineer must fix this manually.")
+        with st.expander(f"All attempts ({len(p['attempts'])})"):
+            st.dataframe(pd.DataFrame([{"kind": a["kind"], "valid": a["ok"], "reason": a.get("reason", ""),
+                                        "explanation": a.get("explanation", "")} for a in p["attempts"]]),
+                         hide_index=True, width="stretch")
+
+    eyebrow("Engineer decision")
+    d = p.get("decision")
+    if d:
+        st.markdown(pill(d["decision"], "ok" if d["decision"] == "approved" else "bad")
+                    + f' <span class="vs-note">{html.escape(d["time"])} · {html.escape(d.get("note", ""))}</span>',
+                    unsafe_allow_html=True)
+        return
+    note = st.text_input("Note / reason", key=f"note_{pid}")
+    b1, b2, _ = st.columns([1, 1, 3])
+    can_approve = bool(p.get("code_fix") or p.get("requirement_fix"))
+    if b1.button("Approve", type="primary", disabled=not can_approve, width="stretch",
+                 help="Code fix: patches the target source (backup kept). Requirement fix: stored as accepted."):
+        _decide(p, "approved", note)
+        st.rerun()
+    if b2.button("Reject", width="stretch"):
+        _decide(p, "rejected", note)
+        st.rerun()
+
+
+def page_shield() -> None:
+    header("Monitors & Shield", "FRET formulas → Ogma → Copilot C monitors. When a monitor fires, the Shield "
+                                "blocks the unsafe output and applies the fallback.")
+    targets = sorted(p.parent.name for p in TARGETS.glob("*/target.json"))
+    tgt = st.selectbox("Target", targets, key="sh_target")
+    spec = json.loads((TARGETS / tgt / "target.json").read_text(encoding="utf-8"))
+    ogma_ok = Path(r"C:\cabal\bin\ogma.exe").exists()
+
+    eyebrow("Fallback table (review before use)")
+    from shield import build as sb
+    try:
+        reqs = sb.collect(spec)
+        table = pd.DataFrame([{"requirement": r.reqid, "Copilot handler": sb.handler_name(r.reqid),
+                               "fallback": "; ".join(a.describe() for a in r.fallback.actions) or "log only",
+                               "priority": "high" if r.reqid in spec.get("shield_priority", []) else "normal",
+                               "monitor formula (per step)": r.body} for r in reqs])
+        st.dataframe(table, hide_index=True, width="stretch")
+        st.caption("Fallbacks are derived from the FRETish response. High-priority fallbacks are applied last "
+                   "and win when two fallbacks set the same output.")
+    except Exception as e:
+        st.error(str(e))
+
+    c1, c2 = st.columns([1, 4])
+    if c1.button("Build monitors + Shield", type="primary", icon=":material/build:", disabled=not ogma_ok,
+                 width="stretch"):
+        try:
+            with st.spinner("Ogma → Copilot → C99 monitors → compile"):
+                res = sb.build(TARGETS / tgt)
+            st.session_state.shield_build = {"monitors": str(res["monitors"]), "exe": str(res["shielded"])}
+            audit("shield_build", target=tgt)
+        except Exception as e:
+            st.error(str(e))
+    if not ogma_ok:
+        c2.markdown('<div class="vs-note" style="padding-top:.55rem">Ogma is not built yet '
+                    '(tools/build_ogma.ps1).</div>', unsafe_allow_html=True)
+    b = st.session_state.get("shield_build")
+    if b:
+        mon = Path(b["monitors"])
+        with st.expander("Generated Copilot monitor (monitor.c, first lines)"):
+            st.code("\n".join((mon / "monitor.c").read_text(encoding="utf-8").splitlines()[:60]), language="c")
+
+    res_file = latest(f"shield_{spec['name']}_")
+    if not res_file:
+        st.markdown('<div class="vs-note">No Shield evaluation yet. Run: python -m shield.evaluate '
+                    f'targets/{tgt}</div>', unsafe_allow_html=True)
+        return
+    r = json.loads(res_file.read_text(encoding="utf-8"))
+    eyebrow(f"Evaluation · {res_file.name}")
+    c = st.columns(4)
+    kpi(c[0], pct(r["block_rate"]), "Violations blocked", f"{r['blocked']} of {r['raw_violations']}",
+        tone_for(r["block_rate"], 0.95, 0.8))
+    kpi(c[1], f"{r['monitor_agreement']:.2%}" if r["monitor_agreement"] is not None else "–",
+        "Copilot vs independent checker", f"{r['monitor_steps_compared']:,} step checks")
+    lat = r["latency_ns"] or {}
+    kpi(c[2], f"{lat.get('mean', 0) / 1000:.2f} µs", "Mean monitor + Shield time / step",
+        f"p99 {lat.get('p99', 0) / 1000:.2f} µs · max {lat.get('max', 0) / 1000:.1f} µs")
+    kpi(c[3], str(r["versions"]), "Program versions", f"original + seeded faults · {r['traces']} traces each")
+    rows = pd.DataFrame(r["rows"])
+    rows["residual_requirements"] = rows["residual_requirements"].apply(lambda v: ", ".join(v))
+    st.dataframe(rows, hide_index=True, width="stretch", height=380,
+                 column_config={"blocked": st.column_config.ProgressColumn(
+                     min_value=0, max_value=int(max(1, rows["raw_violations"].max())), format="%d")})
 
 
 def page_planned(title: str, subtitle: str, items: list[str]) -> None:
@@ -557,18 +787,8 @@ pages = {
         st.Page(page_overview, title="Overview", icon=":material/dashboard:", default=True),
         st.Page(page_requirements, title="Requirements", icon=":material/description:", url_path="requirements"),
         st.Page(page_codecheck, title="Code check", icon=":material/rule:", url_path="codecheck"),
-        st.Page(lambda: page_planned("Monitors & Shield", "Copilot monitors with an active Shield.",
-                                     ["Generate monitors from accepted requirements (Ogma → Copilot)",
-                                      "Compile monitors with the target code",
-                                      "Shield: block violating value, apply fallback",
-                                      "Timeline of blocked commands and latency per step"]),
-                title="Monitors & Shield", icon=":material/security:", url_path="shield"),
-        st.Page(lambda: page_planned("Feedback", "From violation to an engineer-approved fix.",
-                                     ["Map violation to requirement and ranked code lines",
-                                      "LLM proposes code fix or requirement correction",
-                                      "LLM proposes regression test (must fail before, pass after)",
-                                      "Approve / reject with side-by-side diff"]),
-                title="Feedback", icon=":material/sync:", url_path="feedback"),
+        st.Page(page_shield, title="Monitors & Shield", icon=":material/security:", url_path="shield"),
+        st.Page(page_feedback, title="Feedback", icon=":material/sync:", url_path="feedback"),
     ],
     "Records": [
         st.Page(page_evaluation, title="Evaluation", icon=":material/analytics:", url_path="evaluation"),
