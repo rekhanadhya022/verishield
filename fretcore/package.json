@@ -1,0 +1,17 @@
+{
+  "name": "verishield-fretcore",
+  "private": true,
+  "description": "Runs NASA FRET's own FRETish formaliser (app/parser/FretSemantics.js) without the Electron GUI.",
+  "main": "formalize.js",
+  "dependencies": {
+    "antlr4": "4.8.0",
+    "product-iterable": "3.0.1"
+  },
+  "devDependencies": {
+    "@babel/core": "7.24.7",
+    "@babel/preset-env": "7.24.7",
+    "@babel/preset-flow": "7.24.7",
+    "@babel/register": "7.24.6",
+    "babel-plugin-add-module-exports": "1.0.4"
+  }
+}
