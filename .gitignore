@@ -11,3 +11,18 @@ tools/ogma/
 logs/
 build/
 fretcore/node_modules/
+
+# Secrets and local config - never commit
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+credentials*.json
+
+# Local LLM model weights (too large for git)
+*.gguf
+*.safetensors
