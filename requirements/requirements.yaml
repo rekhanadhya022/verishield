@@ -1,0 +1,42 @@
+# VeriShield safety rules (first version - default values)
+# Change these values to match your drone and mission.
+
+rules:
+  - id: REQ-ALT-01
+    text: Altitude must stay below the maximum.
+    param: altitude_m
+    max: 120
+
+  - id: REQ-ALT-02
+    text: Altitude must stay above the minimum during flight (except landing).
+    param: altitude_m
+    min: 2
+
+  - id: REQ-SPD-01
+    text: Horizontal speed must stay below the maximum.
+    param: speed_mps
+    max: 15
+
+  - id: REQ-GEO-01
+    text: Drone must stay inside the geofence (radius from home).
+    param: distance_from_home_m
+    max: 500
+
+  - id: REQ-BAT-01
+    text: Drone must not arm or take off with low battery.
+    param: battery_pct
+    min: 30
+    applies_to: [ARM, TAKEOFF]
+
+  - id: REQ-BAT-02
+    text: Drone must return home when battery is critical.
+    param: battery_pct
+    min: 15
+    action_on_violation: RETURN_TO_LAUNCH
+
+  - id: REQ-MOT-01
+    text: Motors must not stop while the drone is in the air.
+    command: DISARM
+    forbidden_when: airborne
+
+fallback_action: HOVER
