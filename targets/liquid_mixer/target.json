@@ -1,0 +1,22 @@
+{
+  "name": "liquid_mixer",
+  "description": "Liquid mixer controller implementing FRET's Liquid Mixer case study",
+  "fret_project": "Liquid_mixer",
+  "sources": ["lm.c", "harness.c"],
+  "mutate": ["lm.c"],
+  "copy": ["lm.h"],
+  "inputs": ["start_button", "emergency_button", "liquid_level_1", "liquid_level_2",
+             "timer_60sec_expire", "timer_120sec_expire"],
+  "outputs": ["valve_0", "valve_1", "valve_2", "stirring_motor",
+              "timer_60sec_start", "timer_120sec_start"],
+  "types": {"default": "bool"},
+  "controller": {
+    "header": "lm.h",
+    "source": "lm.c",
+    "inputs_type": "lm_inputs",
+    "outputs_type": "lm_outputs",
+    "step": "lm_step",
+    "reset": "lm_reset"
+  },
+  "shield_priority": ["LM-009", "LM-010", "LM-011", "LM-012"]
+}
