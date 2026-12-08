@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# NASA tool checkouts are separate git repositories (versions in tools/VERSIONS.md)
+tools/fret/
+tools/copilot/
+tools/ogma/
+
+logs/
+build/
+fretcore/node_modules/

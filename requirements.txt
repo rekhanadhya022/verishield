@@ -1,0 +1,8 @@
+pyyaml>=6.0
+streamlit>=1.40
+ollama>=0.4
+pandas>=2.2
+plotly>=5.24
+pytest>=8.3
+pycparser>=2.22
+pymupdf>=1.24
