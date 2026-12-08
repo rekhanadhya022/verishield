@@ -1,0 +1,2380 @@
+{
+  "summary": {
+    "model": "qwen2.5-coder:7b",
+    "temperature": 0.0,
+    "n": 61,
+    "valid_rate": 0.8032786885245902,
+    "fret_valid_rate": 0.6557377049180327,
+    "formula_match_rate": 0.13114754098360656,
+    "exact_rate": 0.22950819672131148,
+    "scope_match_rate": 0.7704918032786885,
+    "condition_match_rate": 0.639344262295082,
+    "component_match_rate": 0.8032786885245902,
+    "timing_match_rate": 0.4098360655737705,
+    "response_match_rate": 0.3442622950819672,
+    "mean_attempts": 1.3934426229508197,
+    "mean_seconds": 11.331147540983606,
+    "per_project": {
+      "FSM": {
+        "n": 12,
+        "valid_rate": 0.6666666666666666,
+        "formula_match_rate": 0.0,
+        "exact_rate": 0.0
+      },
+      "LM_requirements": {
+        "n": 38,
+        "valid_rate": 0.8421052631578947,
+        "formula_match_rate": 0.10526315789473684,
+        "exact_rate": 0.13157894736842105
+      },
+      "Liquid_mixer": {
+        "n": 11,
+        "valid_rate": 0.8181818181818182,
+        "formula_match_rate": 0.36363636363636365,
+        "exact_rate": 0.8181818181818182
+      }
+    }
+  },
+  "rows": [
+    {
+      "reqid": "FSM-002",
+      "project": "FSM",
+      "srs": "The autopilot shall change states from TRANSITION to STANDBY when the pilot is in control (standby).",
+      "expected": "FSM shall always satisfy (standby & state = ap_transition_state) => STATE = ap_standby_state",
+      "predicted": "when standby the FSM shall immediately satisfy STATE = ap_standby_state",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 27.4,
+      "attempt_log": [
+        {
+          "raw": "when standby the FSM shall immediately satisfy STATE = ap_standby_state",
+          "fretish": "when standby the FSM shall immediately satisfy STATE = ap_standby_state",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "AP-000",
+        "AP-003C",
+        "NN-003A",
+        "REG-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": false,
+      "component": true,
+      "timing": false,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H ((standby & (state = ap_transition_state)) -> (STATE = ap_standby_state)))",
+      "predicted_pt": "(H ((standby & (Z (! standby))) -> (STATE = ap_standby_state)))",
+      "formula_match": false
+    },
+    {
+      "reqid": "FSM-005",
+      "project": "FSM",
+      "srs": "The autopilot shall change states from NOMINAL to STANDBYwhen the pilot is in control (standby).",
+      "expected": "FSM shall always satisfy (state=ap_nominal_state & standby)  => STATE = ap_standby_state",
+      "predicted": "when standby the FSM shall immediately satisfy STATE = ap_standby_state",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 2.7,
+      "attempt_log": [
+        {
+          "raw": "when standby the FSM shall immediately satisfy STATE = ap_standby_state",
+          "fretish": "when standby the FSM shall immediately satisfy STATE = ap_standby_state",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "AP-000",
+        "AP-003C",
+        "NN-003A",
+        "REG-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": false,
+      "component": true,
+      "timing": false,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H (((state = ap_nominal_state) & standby) -> (STATE = ap_standby_state)))",
+      "predicted_pt": "(H ((standby & (Z (! standby))) -> (STATE = ap_standby_state)))",
+      "formula_match": false
+    },
+    {
+      "reqid": "FSM-003",
+      "project": "FSM",
+      "srs": "The autopilot shall change states from TRANSITION to NOMINAL when the system is supported and sensor data is good.",
+      "expected": "FSM shall always satisfy (state = ap_transition_state & good & supported) => STATE = ap_nominal_state",
+      "predicted": "when supported and good the FSM shall immediately satisfy if state == ap_transition_state then state = ap_nominal_state",
+      "valid": false,
+      "attempts": 3,
+      "seconds": 13.7,
+      "attempt_log": [
+        {
+          "raw": "when supported and good the FSM shall immediately satisfy if state == ap_transition_state then state = ap_nominal_state",
+          "fretish": "when supported and good the FSM shall immediately satisfy if state == ap_transition_state then state = ap_nominal_state",
+          "message": "Syntax error at character 15: expected component name (or 'shall'), found 'and'",
+          "ok": false
+        },
+        {
+          "raw": "when supported and good the FSM shall immediately satisfy if state == ap_transition_state then state = ap_nominal_state",
+          "fretish": "when supported and good the FSM shall immediately satisfy if state == ap_transition_state then state = ap_nominal_state",
+          "message": "Syntax error at character 15: expected component name (or 'shall'), found 'and'",
+          "ok": false
+        },
+        {
+          "raw": "when supported and good the FSM shall immediately satisfy if state == ap_transition_state then state = ap_nominal_state",
+          "fretish": "when supported and good the FSM shall immediately satisfy if state == ap_transition_state then state = ap_nominal_state",
+          "message": "Syntax error at character 15: expected component name (or 'shall'), found 'and'",
+          "ok": false
+        }
+      ],
+      "examples_used": [
+        "AP-000",
+        "AP-003C",
+        "NN-003A",
+        "REG-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": false,
+      "condition": false,
+      "component": false,
+      "timing": false,
+      "response": false,
+      "fret_valid": false,
+      "fret_error": "missing {IF, UNLESS, UPON, WHEN, WHENEVER, WHERE} at 'good'; extraneous input '=' expecting {'(', '-', ID, NUMBER}",
+      "expected_pt": "(H ((((state = ap_transition_state) & good) & supported) -> (STATE = ap_nominal_state)))",
+      "predicted_pt": "",
+      "formula_match": false
+    },
+    {
+      "reqid": "FSM-008",
+      "project": "FSM",
+      "srs": "The autopilot shall change states from STANDBY to TRANSITION when the pilot is not in control (not standby)",
+      "expected": "FSM shall always satisfy (state = ap_standby_state & !standby) => STATE = ap_transition_state",
+      "predicted": "when !standby the FSM shall immediately satisfy STATE = ap_transition_state",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 3.3,
+      "attempt_log": [
+        {
+          "raw": "when !standby the FSM shall immediately satisfy STATE = ap_transition_state",
+          "fretish": "when !standby the FSM shall immediately satisfy STATE = ap_transition_state",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "AP-000",
+        "AP-003C",
+        "NN-003A",
+        "REG-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": false,
+      "component": true,
+      "timing": false,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H (((state = ap_standby_state) & (! standby)) -> (STATE = ap_transition_state)))",
+      "predicted_pt": "(H (((! standby) & (Z standby)) -> (STATE = ap_transition_state)))",
+      "formula_match": false
+    },
+    {
+      "reqid": "FSM-011",
+      "project": "FSM",
+      "srs": "The sensor shall change states from NOMINAL to TRANSITION when the autopilot is not requesting support (not request)",
+      "expected": "FSM shall always  satisfy (senstate = sen_nominal_state & !request) => SENSTATE = sen_transition_state",
+      "predicted": "when !request the FSM shall immediately satisfy STATE = ap_transition_state",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 3.0,
+      "attempt_log": [
+        {
+          "raw": "when !request the FSM shall immediately satisfy STATE = ap_transition_state",
+          "fretish": "when !request the FSM shall immediately satisfy STATE = ap_transition_state",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "AP-000",
+        "AP-003C",
+        "NN-003A",
+        "REG-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": false,
+      "component": true,
+      "timing": false,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H (((senstate = sen_nominal_state) & (! request)) -> (SENSTATE = sen_transition_state)))",
+      "predicted_pt": "(H (((! request) & (Z request)) -> (STATE = ap_transition_state)))",
+      "formula_match": false
+    },
+    {
+      "reqid": "FSM-009",
+      "project": "FSM",
+      "srs": "The autopilot shall change states from STANDBY to MANEUVER when a failure occurs (apfail)",
+      "expected": "FSM shall always satisfy (state = ap_standby_state & apfail )=> STATE = ap_maneuver_state",
+      "predicted": "when apfail the FSM shall immediately satisfy STATE = ap_maneuver_state",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 3.3,
+      "attempt_log": [
+        {
+          "raw": "when apfail the FSM shall immediately satisfy STATE = ap_maneuver_state",
+          "fretish": "when apfail the FSM shall immediately satisfy STATE = ap_maneuver_state",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "AP-000",
+        "AP-003C",
+        "NN-003A",
+        "REG-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": false,
+      "component": true,
+      "timing": false,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H (((state = ap_standby_state) & apfail) -> (STATE = ap_maneuver_state)))",
+      "predicted_pt": "(H ((apfail & (Z (! apfail))) -> (STATE = ap_maneuver_state)))",
+      "formula_match": false
+    },
+    {
+      "reqid": "FSM-012",
+      "project": "FSM",
+      "srs": "The sensor shall change states from FAULT to TRANSITION when the autopilot is not requesting support (not request) and limits are not exceeded (not limits)",
+      "expected": "FSM shall  always  satisfy (senstate = sen_fault_state & !request & !limits) => SENSTATE = sen_transition_state",
+      "predicted": "when !request and !limits the FSM shall immediately satisfy SENSTATE = ap_transition_state",
+      "valid": false,
+      "attempts": 3,
+      "seconds": 11.3,
+      "attempt_log": [
+        {
+          "raw": "when not request and not limits the FSM shall immediately satisfy SENSTATE = ap_transition_state",
+          "fretish": "when not request and not limits the FSM shall immediately satisfy SENSTATE = ap_transition_state",
+          "message": "Syntax error at character 5: expected an expression, found 'not'",
+          "ok": false
+        },
+        {
+          "raw": "when not request and not limits the FSM shall immediately satisfy SENSTATE = ap_transition_state",
+          "fretish": "when not request and not limits the FSM shall immediately satisfy SENSTATE = ap_transition_state",
+          "message": "Syntax error at character 5: expected an expression, found 'not'",
+          "ok": false
+        },
+        {
+          "raw": "when !request and !limits the FSM shall immediately satisfy SENSTATE = ap_transition_state",
+          "fretish": "when !request and !limits the FSM shall immediately satisfy SENSTATE = ap_transition_state",
+          "message": "Syntax error at character 14: expected component name (or 'shall'), found 'and'",
+          "ok": false
+        }
+      ],
+      "examples_used": [
+        "AP-000",
+        "AP-003C",
+        "NN-003A",
+        "REG-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": false,
+      "condition": false,
+      "component": false,
+      "timing": false,
+      "response": false,
+      "fret_valid": false,
+      "fret_error": "missing {IF, UNLESS, UPON, WHEN, WHENEVER, WHERE} at '!'",
+      "expected_pt": "(H ((((senstate = sen_fault_state) & (! request)) & (! limits)) -> (SENSTATE = sen_transition_state)))",
+      "predicted_pt": "",
+      "formula_match": false
+    },
+    {
+      "reqid": "FSM-010",
+      "project": "FSM",
+      "srs": "The sensor shall change states from NOMINAL to FAULT when limits are exceeded",
+      "expected": "FSM shall always satisfy (senstate = sen_nominal_state & limits) => SENSTATE = sen_fault_state",
+      "predicted": "when limits the FSM shall immediately satisfy SENSTATE = sen_fault_state",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 2.3,
+      "attempt_log": [
+        {
+          "raw": "when limits the FSM shall immediately satisfy SENSTATE = sen_fault_state",
+          "fretish": "when limits the FSM shall immediately satisfy SENSTATE = sen_fault_state",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "AP-000",
+        "AP-003C",
+        "NN-003A",
+        "REG-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": false,
+      "component": true,
+      "timing": false,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H (((senstate = sen_nominal_state) & limits) -> (SENSTATE = sen_fault_state)))",
+      "predicted_pt": "(H ((limits & (Z (! limits))) -> (SENSTATE = sen_fault_state)))",
+      "formula_match": false
+    },
+    {
+      "reqid": "FSM-013",
+      "project": "FSM",
+      "srs": "The sensor shall change states from TRANSITION to NOMINAL when the autopilot is requesting support (request) and the autopilot reports the correct active mode (mode)",
+      "expected": "FSM shall always satisfy (senstate = sen_transition_state & request) => SENSTATE = sen_nominal_state",
+      "predicted": "when request the FSM shall immediately satisfy if state == ap_transition_state then state := ap_nominal_state",
+      "valid": false,
+      "attempts": 3,
+      "seconds": 13.2,
+      "attempt_log": [
+        {
+          "raw": "when request the FSM shall immediately satisfy if state == ap_transition_state then state = ap_nominal_state",
+          "fretish": "when request the FSM shall immediately satisfy if state == ap_transition_state then state = ap_nominal_state",
+          "message": "Syntax error at character 57: expected an expression, found '='",
+          "ok": false
+        },
+        {
+          "raw": "when request the FSM shall immediately satisfy if state == ap_transition_state then state = ap_nominal_state",
+          "fretish": "when request the FSM shall immediately satisfy if state == ap_transition_state then state = ap_nominal_state",
+          "message": "Syntax error at character 57: expected an expression, found '='",
+          "ok": false
+        },
+        {
+          "raw": "when request the FSM shall immediately satisfy if state == ap_transition_state then state := ap_nominal_state",
+          "fretish": "when request the FSM shall immediately satisfy if state == ap_transition_state then state := ap_nominal_state",
+          "message": "Syntax error at character 90: unexpected character ':'",
+          "ok": false
+        }
+      ],
+      "examples_used": [
+        "AP-000",
+        "AP-003C",
+        "NN-003A",
+        "REG-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": false,
+      "condition": false,
+      "component": false,
+      "timing": false,
+      "response": false,
+      "fret_valid": false,
+      "fret_error": "extraneous input '=' expecting {'(', '-', ID, NUMBER}; token recognition error at: ':'",
+      "expected_pt": "(H (((senstate = sen_transition_state) & request) -> (SENSTATE = sen_nominal_state)))",
+      "predicted_pt": "",
+      "formula_match": false
+    },
+    {
+      "reqid": "FSM-007",
+      "project": "FSM",
+      "srs": "The autopilot shall change states from PULLUP to TRANSITION when the system is supported and sensor data is good",
+      "expected": "FSM shall within 5 ticks satisfy (state = ap_maneuver_state & supported & good) => STATE = ap_transition_state",
+      "predicted": "when supported and good the FSM shall immediately satisfy STATE = ap_transition_state",
+      "valid": false,
+      "attempts": 3,
+      "seconds": 11.0,
+      "attempt_log": [
+        {
+          "raw": "when supported and good the FSM shall immediately satisfy STATE = ap_transition_state",
+          "fretish": "when supported and good the FSM shall immediately satisfy STATE = ap_transition_state",
+          "message": "Syntax error at character 15: expected component name (or 'shall'), found 'and'",
+          "ok": false
+        },
+        {
+          "raw": "when supported and good the FSM shall immediately satisfy STATE = ap_transition_state",
+          "fretish": "when supported and good the FSM shall immediately satisfy STATE = ap_transition_state",
+          "message": "Syntax error at character 15: expected component name (or 'shall'), found 'and'",
+          "ok": false
+        },
+        {
+          "raw": "when supported and good the FSM shall immediately satisfy STATE = ap_transition_state",
+          "fretish": "when supported and good the FSM shall immediately satisfy STATE = ap_transition_state",
+          "message": "Syntax error at character 15: expected component name (or 'shall'), found 'and'",
+          "ok": false
+        }
+      ],
+      "examples_used": [
+        "AP-000",
+        "AP-003C",
+        "NN-003A",
+        "REG-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": false,
+      "condition": false,
+      "component": false,
+      "timing": false,
+      "response": false,
+      "fret_valid": false,
+      "fret_error": "missing {IF, UNLESS, UPON, WHEN, WHENEVER, WHERE} at 'good'",
+      "expected_pt": "(H ((H (! ((((state = ap_maneuver_state) & supported) & good) -> (STATE = ap_transition_state)))) -> (O[0,4] (Z FALSE))))",
+      "predicted_pt": "",
+      "formula_match": false
+    },
+    {
+      "reqid": "FSM-001",
+      "project": "FSM",
+      "srs": "Exceeding sensor limits shall latch an autopilot pullup when the pilot is not in control (not standby) and the system is supported without failures (not apfail).",
+      "expected": "FSM  shall  always  satisfy (limits & !standby & !apfail & supported) => pullup",
+      "predicted": "when limits & ! standby & supported the FSM shall immediately satisfy pullup",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 3.3,
+      "attempt_log": [
+        {
+          "raw": "when limits & ! standby & supported the FSM shall immediately satisfy pullup",
+          "fretish": "when limits & ! standby & supported the FSM shall immediately satisfy pullup",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "AP-000",
+        "AP-003C",
+        "NN-003A",
+        "REG-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": false,
+      "component": true,
+      "timing": false,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H ((((limits & (! standby)) & (! apfail)) & supported) -> pullup))",
+      "predicted_pt": "(H ((((limits & (! standby)) & supported) & (Z (! ((limits & (! standby)) & supported)))) -> pullup))",
+      "formula_match": false
+    },
+    {
+      "reqid": "FSM-006",
+      "project": "FSM",
+      "srs": "The autopilot shall change states from MANEUVER to STANDBY when the pilot is in control (standby) and sensor data is good",
+      "expected": "FSM shall for 5 ticks satisfy (state = ap_maneuver_state & standby & good) => STATE = ap_standby_state",
+      "predicted": "when standby & good the FSM shall immediately satisfy STATE = ap_standby_state",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 4.0,
+      "attempt_log": [
+        {
+          "raw": "when standby & good the FSM shall immediately satisfy STATE = ap_standby_state",
+          "fretish": "when standby & good the FSM shall immediately satisfy STATE = ap_standby_state",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "AP-000",
+        "AP-003C",
+        "NN-003A",
+        "REG-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": false,
+      "component": true,
+      "timing": false,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H ((O[0,5] (Z FALSE)) -> ((((state = ap_maneuver_state) & standby) & good) -> (STATE = ap_standby_state))))",
+      "predicted_pt": "(H (((standby & good) & (Z (! (standby & good)))) -> (STATE = ap_standby_state)))",
+      "formula_match": false
+    },
+    {
+      "reqid": "LM-005",
+      "project": "Liquid_mixer",
+      "srs": "When liquid level 2 is reached occurs, the 60 sec timer shall start.",
+      "expected": "when liquid_level_2 the liquid_mixer shall immediately satisfy timer_60sec_start",
+      "predicted": "when liquid_level_2 the liquid_mixer shall immediately satisfy timer_60sec_start",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 3.1,
+      "attempt_log": [
+        {
+          "raw": "when liquid_level_2 the liquid_mixer shall immediately satisfy timer_60sec_start",
+          "fretish": "when liquid_level_2 the liquid_mixer shall immediately satisfy timer_60sec_start",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "AP-003C",
+        "REG-001"
+      ],
+      "exact": true,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": true,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H ((liquid_level_2 & (Z (! liquid_level_2))) -> timer_60sec_start))",
+      "predicted_pt": "(H ((liquid_level_2 & (Z (! liquid_level_2))) -> timer_60sec_start))",
+      "formula_match": true
+    },
+    {
+      "reqid": "LM-002",
+      "project": "Liquid_mixer",
+      "srs": "When liquid level 1 is reached occurs, the liquid mixer controller shall close valve 0",
+      "expected": "when liquid_level_1 liquid_mixer shall immediately satisfy ! valve_0",
+      "predicted": "when liquid_level_1 the liquid_mixer shall immediately satisfy valve_0 = false",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 2.9,
+      "attempt_log": [
+        {
+          "raw": "when liquid_level_1 the liquid_mixer shall immediately satisfy valve_0 = false",
+          "fretish": "when liquid_level_1 the liquid_mixer shall immediately satisfy valve_0 = false",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "AP-003C",
+        "REG-001"
+      ],
+      "exact": true,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": true,
+      "fret_valid": false,
+      "fret_error": "mismatched input 'false' expecting {'(', '-', ID, NUMBER}",
+      "expected_pt": "(H ((liquid_level_1 & (Z (! liquid_level_1))) -> (! valve_0)))",
+      "predicted_pt": "",
+      "formula_match": false
+    },
+    {
+      "reqid": "LM-010",
+      "project": "Liquid_mixer",
+      "srs": "When emergency button is pressed occurs, the liquid mixer controller shall close valve 1.",
+      "expected": "when emergency_button the liquid_mixer shall immediately satisfy ! valve_1",
+      "predicted": "when emergency_button the liquid_mixer shall immediately satisfy valve_1 = false",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 2.8,
+      "attempt_log": [
+        {
+          "raw": "when emergency_button the liquid_mixer shall immediately satisfy valve_1 = false",
+          "fretish": "when emergency_button the liquid_mixer shall immediately satisfy valve_1 = false",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "AP-003C",
+        "REG-001"
+      ],
+      "exact": true,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": true,
+      "fret_valid": false,
+      "fret_error": "mismatched input 'false' expecting {'(', '-', ID, NUMBER}",
+      "expected_pt": "(H ((emergency_button & (Z (! emergency_button))) -> (! valve_1)))",
+      "predicted_pt": "",
+      "formula_match": false
+    },
+    {
+      "reqid": "LM-007",
+      "project": "Liquid_mixer",
+      "srs": "When 60 second timer expires occurs, the 120 sec timer shall start.",
+      "expected": "when timer_60sec_expire the liquid_mixer shall immediately satisfy timer_120sec_start",
+      "predicted": "when timer_60sec_expire the liquid_mixer shall immediately satisfy timer_120sec_start",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 3.5,
+      "attempt_log": [
+        {
+          "raw": "when timer_60sec_expire the liquid_mixer shall immediately satisfy timer_120sec_start",
+          "fretish": "when timer_60sec_expire the liquid_mixer shall immediately satisfy timer_120sec_start",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "AP-003C",
+        "REG-001"
+      ],
+      "exact": true,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": true,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H ((timer_60sec_expire & (Z (! timer_60sec_expire))) -> timer_120sec_start))",
+      "predicted_pt": "(H ((timer_60sec_expire & (Z (! timer_60sec_expire))) -> timer_120sec_start))",
+      "formula_match": true
+    },
+    {
+      "reqid": "LM-001",
+      "project": "Liquid_mixer",
+      "srs": "While not liquid level 1 is reached, when start button is pressed the liquid mixer components shall open valve 0",
+      "expected": "when start_button liquid_mixer shall immediately satisfy if ! liquid_level_1 then valve_0",
+      "predicted": "while !liquid_level_1 and start_button liquid_mixer shall immediately satisfy valve_0",
+      "valid": false,
+      "attempts": 3,
+      "seconds": 11.2,
+      "attempt_log": [
+        {
+          "raw": "while !liquid_level_1  and start_button liquid_mixer shall immediately satisfy valve_0",
+          "fretish": "while !liquid_level_1  and start_button liquid_mixer shall immediately satisfy valve_0",
+          "message": "Syntax error at character 23: expected component name (or 'shall'), found 'and'",
+          "ok": false
+        },
+        {
+          "raw": "while !liquid_level_1 and start_button liquid_mixer shall immediately satisfy valve_0",
+          "fretish": "while !liquid_level_1 and start_button liquid_mixer shall immediately satisfy valve_0",
+          "message": "Syntax error at character 22: expected component name (or 'shall'), found 'and'",
+          "ok": false
+        },
+        {
+          "raw": "while !liquid_level_1 and start_button liquid_mixer shall immediately satisfy valve_0",
+          "fretish": "while !liquid_level_1 and start_button liquid_mixer shall immediately satisfy valve_0",
+          "message": "Syntax error at character 22: expected component name (or 'shall'), found 'and'",
+          "ok": false
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "AP-003C",
+        "REG-001"
+      ],
+      "exact": false,
+      "scope": false,
+      "condition": false,
+      "component": false,
+      "timing": false,
+      "response": false,
+      "fret_valid": false,
+      "fret_error": "missing {IF, UNLESS, UPON, WHEN, WHENEVER, WHERE} at 'start_button'",
+      "expected_pt": "(H ((start_button & (Z (! start_button))) -> ((! liquid_level_1) -> valve_0)))",
+      "predicted_pt": "",
+      "formula_match": false
+    },
+    {
+      "reqid": "LM-006",
+      "project": "Liquid_mixer",
+      "srs": "When liquid level 2 is reached happens, liquid mixer controller shall start stirring motor until 60 second timer expires or emergency button is pressed.",
+      "expected": "when liquid_level_2, the liquid_mixer shall until (timer_60sec_expire | emergency_button) satisfy stirring_motor",
+      "predicted": "when liquid_level_2 the liquid_mixer shall until timer_60sec_expire | emergency_button satisfy stirring_motor",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 3.8,
+      "attempt_log": [
+        {
+          "raw": "when liquid_level_2 the liquid_mixer shall until timer_60sec_expire | emergency_button satisfy stirring_motor",
+          "fretish": "when liquid_level_2 the liquid_mixer shall until timer_60sec_expire | emergency_button satisfy stirring_motor",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "AP-003C",
+        "REG-001"
+      ],
+      "exact": true,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": true,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H ((H (! liquid_level_2)) | (((! (timer_60sec_expire | emergency_button)) S ((! (timer_60sec_expire | emergency_button)) & (liquid_level_2 & (Z (! liquid_level_2))))) -> stirring_motor)))",
+      "predicted_pt": "(H ((H (! liquid_level_2)) | (((! (timer_60sec_expire | emergency_button)) S ((! (timer_60sec_expire | emergency_button)) & (liquid_level_2 & (Z (! liquid_level_2))))) -> stirring_motor)))",
+      "formula_match": true
+    },
+    {
+      "reqid": "LM-003",
+      "project": "Liquid_mixer",
+      "srs": "While not liquid level 2 is reached, when liquid level 1 is reached the liquid mixer controller shall open valve 1 until emergency button is pressed.",
+      "expected": "when liquid_level_1 the liquid_mixer shall until emergency_button satisfy if ! liquid_level_2 then valve_1",
+      "predicted": "while !liquid_level_2 the liquid_mixer shall when liquid_level_1 & !emergency_button satisfy valve_1",
+      "valid": false,
+      "attempts": 3,
+      "seconds": 12.6,
+      "attempt_log": [
+        {
+          "raw": "while !liquid_level_2 the liquid_mixer shall when liquid_level_1 & !emergency_button satisfy valve_1",
+          "fretish": "while !liquid_level_2 the liquid_mixer shall when liquid_level_1 & !emergency_button satisfy valve_1",
+          "message": "Syntax error at character 45: expected 'satisfy', found 'when'",
+          "ok": false
+        },
+        {
+          "raw": "while !liquid_level_2 the liquid_mixer shall when liquid_level_1 & !emergency_button satisfy valve_1",
+          "fretish": "while !liquid_level_2 the liquid_mixer shall when liquid_level_1 & !emergency_button satisfy valve_1",
+          "message": "Syntax error at character 45: expected 'satisfy', found 'when'",
+          "ok": false
+        },
+        {
+          "raw": "while !liquid_level_2 the liquid_mixer shall when liquid_level_1 & !emergency_button satisfy valve_1",
+          "fretish": "while !liquid_level_2 the liquid_mixer shall when liquid_level_1 & !emergency_button satisfy valve_1",
+          "message": "Syntax error at character 45: expected 'satisfy', found 'when'",
+          "ok": false
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "AP-003C",
+        "REG-001"
+      ],
+      "exact": false,
+      "scope": false,
+      "condition": false,
+      "component": false,
+      "timing": false,
+      "response": false,
+      "fret_valid": false,
+      "fret_error": "mismatched input 'when' expecting {',', AFTER, ALWAYS, AT, BEFORE, EVENTUALLY, FINALLY, FOR, IMMEDIATELY, INITIALLY, NEVER, SATISFY, UNTIL, WITH, WITHIN}",
+      "expected_pt": "(H ((H (! liquid_level_1)) | (((! emergency_button) S ((! emergency_button) & (liquid_level_1 & (Z (! liquid_level_1))))) -> ((! liquid_level_2) -> valve_1))))",
+      "predicted_pt": "",
+      "formula_match": false
+    },
+    {
+      "reqid": "LM-004",
+      "project": "Liquid_mixer",
+      "srs": "When liquid level 2 is reached occurs, the liquid mixer controller shall close valve 1.",
+      "expected": "when liquid_level_2 the liquid_mixer shall immediately satisfy !valve_1",
+      "predicted": "when liquid_level_2 the liquid_mixer shall immediately satisfy valve_1 = false",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 3.0,
+      "attempt_log": [
+        {
+          "raw": "when liquid_level_2 the liquid_mixer shall immediately satisfy valve_1 = false",
+          "fretish": "when liquid_level_2 the liquid_mixer shall immediately satisfy valve_1 = false",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "AP-003C",
+        "REG-001"
+      ],
+      "exact": true,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": true,
+      "fret_valid": false,
+      "fret_error": "mismatched input 'false' expecting {'(', '-', ID, NUMBER}",
+      "expected_pt": "(H ((liquid_level_2 & (Z (! liquid_level_2))) -> (! valve_1)))",
+      "predicted_pt": "",
+      "formula_match": false
+    },
+    {
+      "reqid": "LM-008",
+      "project": "Liquid_mixer",
+      "srs": "When 60 second timer expires happens, the liquid mixer controller shall open valve 2 until 120 sec timer expires or emergency button is pressed.",
+      "expected": "when timer_60sec_expire, the liquid_mixer shall until (timer_120sec_expire | emergency_button) satisfy valve_2",
+      "predicted": "when timer_60sec_expire the liquid_mixer shall until timer_120sec_expire | emergency_button satisfy valve_2",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 5.2,
+      "attempt_log": [
+        {
+          "raw": "when timer_60sec_expire the liquid_mixer shall until timer_120sec_expire | emergency_button satisfy valve_2",
+          "fretish": "when timer_60sec_expire the liquid_mixer shall until timer_120sec_expire | emergency_button satisfy valve_2",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "AP-003C",
+        "REG-001"
+      ],
+      "exact": true,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": true,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H ((H (! timer_60sec_expire)) | (((! (timer_120sec_expire | emergency_button)) S ((! (timer_120sec_expire | emergency_button)) & (timer_60sec_expire & (Z (! timer_60sec_expire))))) -> valve_2)))",
+      "predicted_pt": "(H ((H (! timer_60sec_expire)) | (((! (timer_120sec_expire | emergency_button)) S ((! (timer_120sec_expire | emergency_button)) & (timer_60sec_expire & (Z (! timer_60sec_expire))))) -> valve_2)))",
+      "formula_match": true
+    },
+    {
+      "reqid": "LM-009",
+      "project": "Liquid_mixer",
+      "srs": "When emergency button is pressed occurs, the liquid mixer controller shall close valve 0.",
+      "expected": "when emergency_button, the liquid_mixer shall immediately satisfy ! valve_0",
+      "predicted": "when emergency_button the liquid_mixer shall immediately satisfy valve_0 = false",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 2.9,
+      "attempt_log": [
+        {
+          "raw": "when emergency_button the liquid_mixer shall immediately satisfy valve_0 = false",
+          "fretish": "when emergency_button the liquid_mixer shall immediately satisfy valve_0 = false",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "AP-003C",
+        "REG-001"
+      ],
+      "exact": true,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": true,
+      "fret_valid": false,
+      "fret_error": "mismatched input 'false' expecting {'(', '-', ID, NUMBER}",
+      "expected_pt": "(H ((emergency_button & (Z (! emergency_button))) -> (! valve_0)))",
+      "predicted_pt": "",
+      "formula_match": false
+    },
+    {
+      "reqid": "LM-011",
+      "project": "Liquid_mixer",
+      "srs": "When emergency button is pressed occurs, the liquid mixer controller shall close valve 2.",
+      "expected": "when emergency_button the liquid_mixer shall immediately satisfy ! valve_2",
+      "predicted": "when emergency_button the liquid_mixer shall immediately satisfy valve_2 = false",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 2.3,
+      "attempt_log": [
+        {
+          "raw": "when emergency_button the liquid_mixer shall immediately satisfy valve_2 = false",
+          "fretish": "when emergency_button the liquid_mixer shall immediately satisfy valve_2 = false",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "AP-003C",
+        "REG-001"
+      ],
+      "exact": true,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": true,
+      "fret_valid": false,
+      "fret_error": "mismatched input 'false' expecting {'(', '-', ID, NUMBER}",
+      "expected_pt": "(H ((emergency_button & (Z (! emergency_button))) -> (! valve_2)))",
+      "predicted_pt": "",
+      "formula_match": false
+    },
+    {
+      "reqid": "AP-003D",
+      "project": "LM_requirements",
+      "srs": "The roll reference shall be set to the cockpit turn knob command, up to a 30 degree limit, if the turn knob is commanding 3 degrees or more in either direction. (we removed the \"up to a 30 degree limit\" part)",
+      "expected": "RollAutopilot shall always satisfy (TurnKnob >= 3.0 | TurnKnob <= -3.0) & (TurnKnob <= 30.0 | TurnKnob >= -30.0) => roll_hold_reference = TurnKnob",
+      "predicted": "when TurnKnob >= 3.0 or TurnKnob <= -3.0 the RollAutopilot shall immediately satisfy aileron_cmd = TurnKnob",
+      "valid": false,
+      "attempts": 3,
+      "seconds": 33.2,
+      "attempt_log": [
+        {
+          "raw": "when TurnKnob >= 3.0 or TurnKnob <= -3.0 the RollAutopilot shall immediately satisfy aileron_cmd = TurnKnob",
+          "fretish": "when TurnKnob >= 3.0 or TurnKnob <= -3.0 the RollAutopilot shall immediately satisfy aileron_cmd = TurnKnob",
+          "message": "Syntax error at character 21: expected component name (or 'shall'), found 'or'",
+          "ok": false
+        },
+        {
+          "raw": "when TurnKnob >= 3.0 or TurnKnob <= -3.0 the RollAutopilot shall immediately satisfy aileron_cmd = TurnKnob",
+          "fretish": "when TurnKnob >= 3.0 or TurnKnob <= -3.0 the RollAutopilot shall immediately satisfy aileron_cmd = TurnKnob",
+          "message": "Syntax error at character 21: expected component name (or 'shall'), found 'or'",
+          "ok": false
+        },
+        {
+          "raw": "when TurnKnob >= 3.0 or TurnKnob <= -3.0 the RollAutopilot shall immediately satisfy aileron_cmd = TurnKnob",
+          "fretish": "when TurnKnob >= 3.0 or TurnKnob <= -3.0 the RollAutopilot shall immediately satisfy aileron_cmd = TurnKnob",
+          "message": "Syntax error at character 21: expected component name (or 'shall'), found 'or'",
+          "ok": false
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": false,
+      "condition": false,
+      "component": false,
+      "timing": false,
+      "response": false,
+      "fret_valid": false,
+      "fret_error": "missing {IF, UNLESS, UPON, WHEN, WHENEVER, WHERE} at 'TurnKnob'",
+      "expected_pt": "(H ((((TurnKnob >= 3.0) | (TurnKnob <= -3.0)) & ((TurnKnob <= 30.0) | (TurnKnob >= -30.0))) -> (roll_hold_reference = TurnKnob)))",
+      "predicted_pt": "",
+      "formula_match": false
+    },
+    {
+      "reqid": "NN-004",
+      "project": "LM_requirements",
+      "srs": "The absolute error between the zt truth data and the output z shall never exceed a tolerance of 0.01, for the equivalent input of (xt, yt).",
+      "expected": "NN shall for 200 secs satisfy ( x = xt & y = yt  => absReal(zt - z) <= 0.01)",
+      "predicted": "NN shall always satisfy abs(zt - z) <= 0.01",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 6.0,
+      "attempt_log": [
+        {
+          "raw": "NN shall always satisfy abs(zt - z) <= 0.01",
+          "fretish": "NN shall always satisfy abs(zt - z) <= 0.01",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": false,
+      "response": false,
+      "fret_valid": false,
+      "fret_error": "These reserved letter combinations cannot be used: abs.",
+      "expected_pt": "(H ((O[0,200] (Z FALSE)) -> (((x = xt) & (y = yt)) -> (absReal((zt - z)) <= 0.01))))",
+      "predicted_pt": "",
+      "formula_match": false
+    },
+    {
+      "reqid": "FSM-002",
+      "project": "LM_requirements",
+      "srs": "The autopilot shall change states from TRANSITION to STANDBY when the pilot is in control (standby).",
+      "expected": "FSM_Autopilot shall always satisfy (standby & state = ap_transition_state) => STATE = ap_standby_state",
+      "predicted": "FSM_Autopilot shall within 5 ticks satisfy (state = ap_transition_state & standby) => STATE = ap_standby_state",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 7.5,
+      "attempt_log": [
+        {
+          "raw": "FSM_Autopilot shall within 5 ticks satisfy (state = ap_transition_state & standby) => STATE = ap_standby_state",
+          "fretish": "FSM_Autopilot shall within 5 ticks satisfy (state = ap_transition_state & standby) => STATE = ap_standby_state",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": false,
+      "response": true,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H ((standby & (state = ap_transition_state)) -> (STATE = ap_standby_state)))",
+      "predicted_pt": "(H ((H (! (((state = ap_transition_state) & standby) -> (STATE = ap_standby_state)))) -> (O[0,4] (Z FALSE))))",
+      "formula_match": false
+    },
+    {
+      "reqid": "AP-002",
+      "project": "LM_requirements",
+      "srs": "Roll Autopilot shall engage when the pilot selects the autopilot engage switch in the cockpit and disengage when the switch is deselected. When not engaged, the command to the roll actuator shall be zero.",
+      "expected": "in roll_hold mode RollAutopilot shall always satisfy roll_cmd = roll_hold_reference",
+      "predicted": "RollAutopilot shall always satisfy autopilot_engaged => aileron_cmd = roll_cmd",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 11.8,
+      "attempt_log": [
+        {
+          "raw": "RollAutopilot shall always satisfy autopilot_engaged => aileron_cmd = roll_cmd",
+          "fretish": "RollAutopilot shall always satisfy autopilot_engaged => aileron_cmd = roll_cmd",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": false,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H (roll_hold -> (roll_cmd = roll_hold_reference)))",
+      "predicted_pt": "(H (autopilot_engaged -> (aileron_cmd = roll_cmd)))",
+      "formula_match": false
+    },
+    {
+      "reqid": "EUL-001A",
+      "project": "LM_requirements",
+      "srs": "The Rotation Matrix Output, DCM321, of this Function Shall Equal a 3x3 Matrix Product of a 3x3 Euler 3 (Roll) Rotation Matrix times a 3x3 Euler 2 (Pitch) Rotation Matrix times a 3x3 Euler 1 (Heading) Rotation Matrix.",
+      "expected": "Euler shall always satisfy DCM321_11 = cos(theta) * cos(psi)",
+      "predicted": "Euler shall always satisfy DCM321 = (DCM321_11 * DCM321_12 * DCM321_13, DCM321_21 * DCM321_22 * DCM321_23, DCM321_31 * DCM321_32 * DCM321_33)",
+      "valid": false,
+      "attempts": 3,
+      "seconds": 60.1,
+      "attempt_log": [
+        {
+          "raw": "Euler shall always satisfy DCM321 = (DCM321_11 * DCM321_12 * DCM321_13, DCM321_21 * DCM321_22 * DCM321_23, DCM321_31 * DCM321_32 * DCM321_33)",
+          "fretish": "Euler shall always satisfy DCM321 = (DCM321_11 * DCM321_12 * DCM321_13, DCM321_21 * DCM321_22 * DCM321_23, DCM321_31 * DCM321_32 * DCM321_33)",
+          "message": "Syntax error at character 70: expected ')', found ','",
+          "ok": false
+        },
+        {
+          "raw": "Euler shall always satisfy DCM321 = (DCM321_11 * DCM321_12 * DCM321_13, DCM321_21 * DCM321_22 * DCM321_23, DCM321_31 * DCM321_32 * DCM321_33)",
+          "fretish": "Euler shall always satisfy DCM321 = (DCM321_11 * DCM321_12 * DCM321_13, DCM321_21 * DCM321_22 * DCM321_23, DCM321_31 * DCM321_32 * DCM321_33)",
+          "message": "Syntax error at character 70: expected ')', found ','",
+          "ok": false
+        },
+        {
+          "raw": "Euler shall always satisfy DCM321 = (DCM321_11 * DCM321_12 * DCM321_13, DCM321_21 * DCM321_22 * DCM321_23, DCM321_31 * DCM321_32 * DCM321_33)",
+          "fretish": "Euler shall always satisfy DCM321 = (DCM321_11 * DCM321_12 * DCM321_13, DCM321_21 * DCM321_22 * DCM321_23, DCM321_31 * DCM321_32 * DCM321_33)",
+          "message": "Syntax error at character 70: expected ')', found ','",
+          "ok": false
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": false,
+      "condition": false,
+      "component": false,
+      "timing": false,
+      "response": false,
+      "fret_valid": false,
+      "fret_error": "mismatched input ',' expecting ')'",
+      "expected_pt": "(H (DCM321_11 = (cos(theta) * cos(psi))))",
+      "predicted_pt": "",
+      "formula_match": false
+    },
+    {
+      "reqid": "FSM-005",
+      "project": "LM_requirements",
+      "srs": "The autopilot shall change states from NOMINAL to STANDBYwhen the pilot is in control (standby).",
+      "expected": "FSM_Autopilot shall always satisfy (state=ap_nominal_state & standby)  => STATE = ap_standby_state",
+      "predicted": "FSM_Autopilot shall always satisfy (state = ap_nominal_state & standby) => STATE = ap_standby_state",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 7.7,
+      "attempt_log": [
+        {
+          "raw": "FSM_Autopilot shall always satisfy (state = ap_nominal_state & standby) => STATE = ap_standby_state",
+          "fretish": "FSM_Autopilot shall always satisfy (state = ap_nominal_state & standby) => STATE = ap_standby_state",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": true,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": true,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H (((state = ap_nominal_state) & standby) -> (STATE = ap_standby_state)))",
+      "predicted_pt": "(H (((state = ap_nominal_state) & standby) -> (STATE = ap_standby_state)))",
+      "formula_match": true
+    },
+    {
+      "reqid": "SWIM-002",
+      "project": "LM_requirements",
+      "srs": "2.\tWhen a low speed warning is allowed, as computed by the SWIM Airspeed algorithm, a low speed warning shall be true when the vehicle air data impact pressure is less than the warning trigger for minimum impact pressure in which a safe AGCAS evasive maneuver can be accomplished where:\n\nThe warning trigger for minimum impact pressure in which a safe AGCAS evasive maneuver can be accomplished is computed as\n\nSWIM_Qcmin_lbspft2 = [(-2.0906 + 0.020306*Auto GCAS Minimum Vcas) + 0.1] * (70.7184 (lbspft2/in Hg))",
+      "expected": "SWIM shall always satisfy ((lowSpeedWarningAllowed = 1.0  & vehAirPress < warningTrigForMinPress) => swimGet_AgcasLowSpeedWarn = E_SWIM_WARNING_ON)",
+      "predicted": "when lowSpeedWarningAllowed the SWIM shall satisfy vehAirPress < warningTrigForMinPress",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 12.0,
+      "attempt_log": [
+        {
+          "raw": "when lowSpeedWarningAllowed the SWIM shall satisfy vehAirPress < warningTrigForMinPress",
+          "fretish": "when lowSpeedWarningAllowed the SWIM shall satisfy vehAirPress < warningTrigForMinPress",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": false,
+      "component": true,
+      "timing": false,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H (((lowSpeedWarningAllowed = 1.0) & (vehAirPress < warningTrigForMinPress)) -> (swimGet_AgcasLowSpeedWarn = E_SWIM_WARNING_ON)))",
+      "predicted_pt": "((H (! lowSpeedWarningAllowed)) | (! ((! (vehAirPress < warningTrigForMinPress)) S ((! (vehAirPress < warningTrigForMinPress)) & (lowSpeedWarningAllowed & (Z (! lowSpeedWarningAllowed)))))))",
+      "formula_match": false
+    },
+    {
+      "reqid": "TSM-001",
+      "project": "LM_requirements",
+      "srs": "In the no-fail state, a mis-compare, which shall be characterized by one branch differing with the other two branches by a unique trip level that lasts for more than the persistence limit, shall be reported to failure management as a failure.",
+      "expected": "TriplexSignalMonitor shall always satisfy ((preBool(true, no_fail) & (((!((absReal(ia - ib) > Tlevel)) & (absReal(ib - ic) > Tlevel) & (absReal(ia - ic) > Tlevel)) | ((absReal(ia - ib) > Tlevel) & !(absReal(ib - ic) > Tlevel) & (absReal(ia - ic) > Tlevel)) | ((absReal(ia - ib) > Tlevel) & (absReal(ib - ic) > Tlevel) & !(absReal(ia - ic) > Tlevel))) & preInt(0, PC) > PCLimit)) => single_fail_reported)",
+      "predicted": "in no_fail state TriplexSignalMonitor shall always satisfy if (ia != ib & ia != ic & ib != ic) & abs(ia - ib) > PCLimit & abs(ia - ic) > PCLimit & abs(ib - ic) > PCLimit then set_val = 1",
+      "valid": false,
+      "attempts": 3,
+      "seconds": 34.4,
+      "attempt_log": [
+        {
+          "raw": "in no_fail state TriplexSignalMonitor shall always satisfy if (ia != ib & ia != ic & ib != ic) & abs(ia - ib) > PCLimit & abs(ia - ic) > PCLimit & abs(ib - ic) > PCLimit then set_val = 1",
+          "fretish": "in no_fail state TriplexSignalMonitor shall always satisfy if (ia != ib & ia != ic & ib != ic) & abs(ia - ib) > PCLimit & abs(ia - ic) > PCLimit & abs(ib - ic) > PCLimit then set_val = 1",
+          "message": "Syntax error at character 17: expected 'shall', found 'TriplexSignalMonitor'",
+          "ok": false
+        },
+        {
+          "raw": "in no_fail state TriplexSignalMonitor shall always satisfy if (ia != ib & ia != ic & ib != ic) & abs(ia - ib) > PCLimit & abs(ia - ic) > PCLimit & abs(ib - ic) > PCLimit then set_val = 1",
+          "fretish": "in no_fail state TriplexSignalMonitor shall always satisfy if (ia != ib & ia != ic & ib != ic) & abs(ia - ib) > PCLimit & abs(ia - ic) > PCLimit & abs(ib - ic) > PCLimit then set_val = 1",
+          "message": "Syntax error at character 17: expected 'shall', found 'TriplexSignalMonitor'",
+          "ok": false
+        },
+        {
+          "raw": "in no_fail state TriplexSignalMonitor shall always satisfy if (ia != ib & ia != ic & ib != ic) & abs(ia - ib) > PCLimit & abs(ia - ic) > PCLimit & abs(ib - ic) > PCLimit then set_val = 1",
+          "fretish": "in no_fail state TriplexSignalMonitor shall always satisfy if (ia != ib & ia != ic & ib != ic) & abs(ia - ib) > PCLimit & abs(ia - ic) > PCLimit & abs(ib - ic) > PCLimit then set_val = 1",
+          "message": "Syntax error at character 17: expected 'shall', found 'TriplexSignalMonitor'",
+          "ok": false
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": false,
+      "condition": false,
+      "component": false,
+      "timing": false,
+      "response": false,
+      "fret_valid": false,
+      "fret_error": "extraneous input 'TriplexSignalMonitor' expecting SHALL",
+      "expected_pt": "(H (((Z no_fail) & ((((((! (absReal((ia - ib)) > Tlevel)) & (absReal((ib - ic)) > Tlevel)) & (absReal((ia - ic)) > Tlevel)) | (((absReal((ia - ib)) > Tlevel) & (! (absReal((ib - ic)) > Tlevel))) & (absReal((ia - ic)) > Tlevel))) | (((absReal((ia - ib)) > Tlevel) & (absReal((ib - ic)) > Tlevel)) & (! (absReal((ia - ic)) > Tlevel)))) & (preInt(0,PC) > PCLimit))) -> single_fail_reported))",
+      "predicted_pt": "",
+      "formula_match": false
+    },
+    {
+      "reqid": "FSM-003",
+      "project": "LM_requirements",
+      "srs": "The autopilot shall change states from TRANSITION to NOMINAL when the system is supported and sensor data is good.",
+      "expected": "FSM_Autopilot shall always satisfy (state = ap_transition_state & good & supported) => STATE = ap_nominal_state",
+      "predicted": "FSM_Autopilot shall within 5 ticks satisfy (state = ap_transition_state & supported & good) => STATE = ap_nominal_state",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 7.8,
+      "attempt_log": [
+        {
+          "raw": "FSM_Autopilot shall within 5 ticks satisfy (state = ap_transition_state & supported & good) => STATE = ap_nominal_state",
+          "fretish": "FSM_Autopilot shall within 5 ticks satisfy (state = ap_transition_state & supported & good) => STATE = ap_nominal_state",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": false,
+      "response": true,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H ((((state = ap_transition_state) & good) & supported) -> (STATE = ap_nominal_state)))",
+      "predicted_pt": "(H ((H (! ((((state = ap_transition_state) & supported) & good) -> (STATE = ap_nominal_state)))) -> (O[0,4] (Z FALSE))))",
+      "formula_match": false
+    },
+    {
+      "reqid": "FSM-008v1",
+      "project": "LM_requirements",
+      "srs": "The autopilot shall change states from STANDBY to TRANSITION when the pilot is not in control (not standby)",
+      "expected": "FSM_Autopilot shall always satisfy (state = ap_standby_state & !standby) => STATE = ap_transition_state",
+      "predicted": "FSM_Autopilot shall within 5 ticks satisfy (state = ap_standby_state & !standby) => STATE = ap_transition_state",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 4.6,
+      "attempt_log": [
+        {
+          "raw": "FSM_Autopilot shall within 5 ticks satisfy (state = ap_standby_state & !standby) => STATE = ap_transition_state",
+          "fretish": "FSM_Autopilot shall within 5 ticks satisfy (state = ap_standby_state & !standby) => STATE = ap_transition_state",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": false,
+      "response": true,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H (((state = ap_standby_state) & (! standby)) -> (STATE = ap_transition_state)))",
+      "predicted_pt": "(H ((H (! (((state = ap_standby_state) & (! standby)) -> (STATE = ap_transition_state)))) -> (O[0,4] (Z FALSE))))",
+      "formula_match": false
+    },
+    {
+      "reqid": "FSM-011v1",
+      "project": "LM_requirements",
+      "srs": "The sensor shall change states from NOMINAL to TRANSITION when the autopilot is not requesting support (not request)",
+      "expected": "FSM_Sensor shall always  satisfy (senstate = sen_nominal_state & !request) => SENSTATE = sen_transition_state",
+      "predicted": "FSM_Sensor shall within 5 ticks satisfy (senstate = sen_nominal_state & !request) => SENSTATE = sen_transition_state",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 6.9,
+      "attempt_log": [
+        {
+          "raw": "FSM_Sensor shall within 5 ticks satisfy (senstate = sen_nominal_state & !request) => SENSTATE = sen_transition_state",
+          "fretish": "FSM_Sensor shall within 5 ticks satisfy (senstate = sen_nominal_state & !request) => SENSTATE = sen_transition_state",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": false,
+      "response": true,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H (((senstate = sen_nominal_state) & (! request)) -> (SENSTATE = sen_transition_state)))",
+      "predicted_pt": "(H ((H (! (((senstate = sen_nominal_state) & (! request)) -> (SENSTATE = sen_transition_state)))) -> (O[0,4] (Z FALSE))))",
+      "formula_match": false
+    },
+    {
+      "reqid": "REG-004",
+      "project": "LM_requirements",
+      "srs": "The Inner Loop Airspeed Regulator Shall not command translational axial accelerations greater than the capability of the system (32 ft/sec2) for durations exceeding 100 frames (1 second @ 100 hz).",
+      "expected": "Regulator shall never satisfy persisted(100,xcvdt_cmd_fcs_fps2 > 32.0)",
+      "predicted": "Regulator shall always satisfy hcvdt_cmd_fcs_fps2 <= 32",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 8.1,
+      "attempt_log": [
+        {
+          "raw": "Regulator shall always satisfy hcvdt_cmd_fcs_fps2 <= 32",
+          "fretish": "Regulator shall always satisfy hcvdt_cmd_fcs_fps2 <= 32",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": false,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H (! ((H[0,100] (xcvdt_cmd_fcs_fps2 > 32.0)) & (H[0,99] (Y TRUE)))))",
+      "predicted_pt": "(H (hcvdt_cmd_fcs_fps2 <= 32))",
+      "formula_match": false
+    },
+    {
+      "reqid": "REG-001",
+      "project": "LM_requirements",
+      "srs": "The Inner Loop Roll Regulator Shall not command angular roll accelerations greater than the capability of the system (50 deg/sec2) for durations exceeding 100 frames (1 second @ 100 hz).",
+      "expected": "Regulator shall never satisfy persisted(100,lcvdt_cmd_fcs_dps2 > 50.0)",
+      "predicted": "Regulator shall always satisfy roll_command_acceleration <= 50",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 3.5,
+      "attempt_log": [
+        {
+          "raw": "Regulator shall always satisfy roll_command_acceleration <= 50",
+          "fretish": "Regulator shall always satisfy roll_command_acceleration <= 50",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": false,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H (! ((H[0,100] (lcvdt_cmd_fcs_dps2 > 50.0)) & (H[0,99] (Y TRUE)))))",
+      "predicted_pt": "(H (roll_command_acceleration <= 50))",
+      "formula_match": false
+    },
+    {
+      "reqid": "REG-006",
+      "project": "LM_requirements",
+      "srs": "The Inner Loop Roll Regulator Shall not command transient changes in angular roll acceleration greater than 50 deg/sec2/sec.",
+      "expected": "Regulator shall always satisfy roll_command_acceleration <= 50.0",
+      "predicted": "Regulator shall always satisfy roll_command_acceleration <= 50",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 2.5,
+      "attempt_log": [
+        {
+          "raw": "Regulator shall always satisfy roll_command_acceleration <= 50",
+          "fretish": "Regulator shall always satisfy roll_command_acceleration <= 50",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H (roll_command_acceleration <= 50.0))",
+      "predicted_pt": "(H (roll_command_acceleration <= 50))",
+      "formula_match": false
+    },
+    {
+      "reqid": "FSM-009",
+      "project": "LM_requirements",
+      "srs": "The autopilot shall change states from STANDBY to MANEUVER when a failure occurs (apfail)",
+      "expected": "FSM_Autopilot shall always satisfy (state = ap_standby_state & apfail )=> STATE = ap_maneuver_state",
+      "predicted": "FSM_Autopilot shall immediately satisfy (state = ap_standby_state & apfail) => STATE = ap_maneuver_state",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 8.1,
+      "attempt_log": [
+        {
+          "raw": "FSM_Autopilot shall immediately satisfy (state = ap_standby_state & apfail) => STATE = ap_maneuver_state",
+          "fretish": "FSM_Autopilot shall immediately satisfy (state = ap_standby_state & apfail) => STATE = ap_maneuver_state",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": false,
+      "response": true,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H (((state = ap_standby_state) & apfail) -> (STATE = ap_maneuver_state)))",
+      "predicted_pt": "(H ((Z FALSE) -> (((state = ap_standby_state) & apfail) -> (STATE = ap_maneuver_state))))",
+      "formula_match": false
+    },
+    {
+      "reqid": "REG-005",
+      "project": "LM_requirements",
+      "srs": "The Inner Loop Height Regulator Shall not command translational height accelerations greater than the capability of the system (32 ft/sec2) for durations exceeding 100 frames (1 second @ 100 hz).",
+      "expected": "Regulator shall never satisfy persisted(100,hcvdt_cmd_fcs_fps2 > 32.0)",
+      "predicted": "Regulator shall always satisfy height_command_acceleration <= 32",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 7.7,
+      "attempt_log": [
+        {
+          "raw": "Regulator shall always satisfy height_command_acceleration <= 32",
+          "fretish": "Regulator shall always satisfy height_command_acceleration <= 32",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": false,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H (! ((H[0,100] (hcvdt_cmd_fcs_fps2 > 32.0)) & (H[0,99] (Y TRUE)))))",
+      "predicted_pt": "(H (height_command_acceleration <= 32))",
+      "formula_match": false
+    },
+    {
+      "reqid": "FSM-004v2",
+      "project": "LM_requirements",
+      "srs": "The autopilot shall change states from NOMINAL to STANDBY when the pilot is in contronl (standby)",
+      "expected": "FSM_Autopilot shall always satisfy (state = ap_nominal_state & ! good & ! standby) => STATE = ap_maneuver_state",
+      "predicted": "FSM_Autopilot shall always satisfy (state = ap_nominal_state & standby) => STATE = ap_standby_state",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 7.5,
+      "attempt_log": [
+        {
+          "raw": "FSM_Autopilot shall always satisfy (state = ap_nominal_state & standby) => STATE = ap_standby_state",
+          "fretish": "FSM_Autopilot shall always satisfy (state = ap_nominal_state & standby) => STATE = ap_standby_state",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H ((((state = ap_nominal_state) & (! good)) & (! standby)) -> (STATE = ap_maneuver_state)))",
+      "predicted_pt": "(H (((state = ap_nominal_state) & standby) -> (STATE = ap_standby_state)))",
+      "formula_match": false
+    },
+    {
+      "reqid": "REG-007",
+      "project": "LM_requirements",
+      "srs": "The Inner Loop Pitch Regulator Shall not command transient changes in angular pitch acceleration greater than 50 deg/sec2/sec.",
+      "expected": "Regulator shall always satisfy pitch_command_acceleration <= 50.0",
+      "predicted": "Regulator shall always satisfy pitch_command_acceleration <= 50",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 7.1,
+      "attempt_log": [
+        {
+          "raw": "Regulator shall always satisfy pitch_command_acceleration <= 50",
+          "fretish": "Regulator shall always satisfy pitch_command_acceleration <= 50",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H (pitch_command_acceleration <= 50.0))",
+      "predicted_pt": "(H (pitch_command_acceleration <= 50))",
+      "formula_match": false
+    },
+    {
+      "reqid": "AP-000",
+      "project": "LM_requirements",
+      "srs": "The altitude hold autopilot shall maintain altitude within 35 feet of the initial condition.",
+      "expected": "Autopilot shall always satisfy altitude_hold => absReal(altitude - altitude_IC) <= 35.0",
+      "predicted": "when altitude_hold the Autopilot shall always satisfy abs(altitude - altitude_IC) <= 35",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 7.4,
+      "attempt_log": [
+        {
+          "raw": "when altitude_hold the Autopilot shall always satisfy abs(altitude - altitude_IC) <= 35",
+          "fretish": "when altitude_hold the Autopilot shall always satisfy abs(altitude - altitude_IC) <= 35",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": false,
+      "component": true,
+      "timing": true,
+      "response": false,
+      "fret_valid": false,
+      "fret_error": "These reserved letter combinations cannot be used: abs.",
+      "expected_pt": "(H (altitude_hold -> (absReal((altitude - altitude_IC)) <= 35.0)))",
+      "predicted_pt": "",
+      "formula_match": false
+    },
+    {
+      "reqid": "EUL-002A",
+      "project": "LM_requirements",
+      "srs": "The Body Vector Output, Vb, of this Function Shall Equal a 3x1 Vector Product of the 3x3 Rotation Matrix Output, DCM321, times the Input Inertial Vector, Vi.",
+      "expected": "Euler shall always satisfy Vb_1 = Vi_1 * DCM321_11 + Vi_2 * DCM321_12 + Vi_3 * DCM321_13",
+      "predicted": "Euler shall always satisfy Vb_1 = DCM321_11 * Vi_1 + DCM321_12 * Vi_2 + DCM321_13 * Vi_3 Vb_2 = DCM321_21 * Vi_1 + DCM321_22 * Vi_2 + DCM321_23 * Vi_3 Vb_3 = DCM321_31 * Vi_1 + DCM321_32 * Vi_2 + DCM321_33 * Vi_3",
+      "valid": false,
+      "attempts": 3,
+      "seconds": 75.9,
+      "attempt_log": [
+        {
+          "raw": "Euler shall always satisfy Vb_1 = DCM321_11 * Vi_1 + DCM321_12 * Vi_2 + DCM321_13 * Vi_3 Vb_2 = DCM321_21 * Vi_1 + DCM321_22 * Vi_2 + DCM321_23 * Vi_3 Vb_3 = DCM321_31 * Vi_1 + DCM321_32 * Vi_2 + DCM321_33 * Vi_3",
+          "fretish": "Euler shall always satisfy Vb_1 = DCM321_11 * Vi_1 + DCM321_12 * Vi_2 + DCM321_13 * Vi_3 Vb_2 = DCM321_21 * Vi_1 + DCM321_22 * Vi_2 + DCM321_23 * Vi_3 Vb_3 = DCM321_31 * Vi_1 + DCM321_32 * Vi_2 + DCM321_33 * Vi_3",
+          "message": "Syntax error at character 89: expected end of requirement, found 'Vb_2'",
+          "ok": false
+        },
+        {
+          "raw": "Euler shall always satisfy Vb_1 = DCM321_11 * Vi_1 + DCM321_12 * Vi_2 + DCM321_13 * Vi_3 Vb_2 = DCM321_21 * Vi_1 + DCM321_22 * Vi_2 + DCM321_23 * Vi_3 Vb_3 = DCM321_31 * Vi_1 + DCM321_32 * Vi_2 + DCM321_33 * Vi_3",
+          "fretish": "Euler shall always satisfy Vb_1 = DCM321_11 * Vi_1 + DCM321_12 * Vi_2 + DCM321_13 * Vi_3 Vb_2 = DCM321_21 * Vi_1 + DCM321_22 * Vi_2 + DCM321_23 * Vi_3 Vb_3 = DCM321_31 * Vi_1 + DCM321_32 * Vi_2 + DCM321_33 * Vi_3",
+          "message": "Syntax error at character 89: expected end of requirement, found 'Vb_2'",
+          "ok": false
+        },
+        {
+          "raw": "Euler shall always satisfy Vb_1 = DCM321_11 * Vi_1 + DCM321_12 * Vi_2 + DCM321_13 * Vi_3 Vb_2 = DCM321_21 * Vi_1 + DCM321_22 * Vi_2 + DCM321_23 * Vi_3 Vb_3 = DCM321_31 * Vi_1 + DCM321_32 * Vi_2 + DCM321_33 * Vi_3",
+          "fretish": "Euler shall always satisfy Vb_1 = DCM321_11 * Vi_1 + DCM321_12 * Vi_2 + DCM321_13 * Vi_3 Vb_2 = DCM321_21 * Vi_1 + DCM321_22 * Vi_2 + DCM321_23 * Vi_3 Vb_3 = DCM321_31 * Vi_1 + DCM321_32 * Vi_2 + DCM321_33 * Vi_3",
+          "message": "Syntax error at character 89: expected end of requirement, found 'Vb_2'",
+          "ok": false
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": false,
+      "condition": false,
+      "component": false,
+      "timing": false,
+      "response": false,
+      "fret_valid": false,
+      "fret_error": "Trailing unparsed input: ' Vb_2 = DCM321_21 * Vi_1 + DCM321_22 * Vi_2 + DCM321_23 * Vi_3 Vb_3 = DCM321_31 * Vi_1 + DCM321_32 * Vi_2 + DCM321_33 * Vi_3'",
+      "expected_pt": "(H (Vb_1 = (((Vi_1 * DCM321_11) + (Vi_2 * DCM321_12)) + (Vi_3 * DCM321_13))))",
+      "predicted_pt": "",
+      "formula_match": false
+    },
+    {
+      "reqid": "REG-008",
+      "project": "LM_requirements",
+      "srs": "The Inner Loop Yaw Regulator Shall not command transient changes in angular yaw acceleration greater than 50 deg/sec2/sec.",
+      "expected": "Regulator shall always satisfy yaw_command_acceleration <= 50.0",
+      "predicted": "Regulator shall always satisfy abs(yaw_command_acceleration) <= 50",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 7.1,
+      "attempt_log": [
+        {
+          "raw": "Regulator shall always satisfy abs(yaw_command_acceleration) <= 50",
+          "fretish": "Regulator shall always satisfy abs(yaw_command_acceleration) <= 50",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": false,
+      "fret_valid": false,
+      "fret_error": "These reserved letter combinations cannot be used: abs.",
+      "expected_pt": "(H (yaw_command_acceleration <= 50.0))",
+      "predicted_pt": "",
+      "formula_match": false
+    },
+    {
+      "reqid": "NN-003A",
+      "project": "LM_requirements",
+      "srs": "3.\tUsing a first order finite backward difference equation, the spatial derivatives of \u0394z/ \u0394xt = (z(n,1)-z(n-1))/(xt(n,1)-xt(n-1,1) and \u0394z/ \u0394yt = (z(n,1)-z(n-1))/(yt(n,1)-yt(n-1,1) shall never exceed a top bound of +10 or bottom bound of -35 (e.g. -35 <= \u0394z/ \u0394(xt,yt) <= 10), where n denotes an index to the current values and n-1 denotes the prior values in the included truth data for xt and yt.",
+      "expected": "NN shall for 200 secs satisfy DeltaZDividedByXt<= 10.0 & DeltaZDividedByXt >= -35.0",
+      "predicted": "NN shall always satisfy -35 <= DeltaZDividedByXt & DeltaZDividedByYt <= 10",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 10.1,
+      "attempt_log": [
+        {
+          "raw": "NN shall always satisfy -35 <= DeltaZDividedByXt & DeltaZDividedByYt <= 10",
+          "fretish": "NN shall always satisfy -35 <= DeltaZDividedByXt & DeltaZDividedByYt <= 10",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": false,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H ((O[0,200] (Z FALSE)) -> ((DeltaZDividedByXt <= 10.0) & (DeltaZDividedByXt >= -35.0))))",
+      "predicted_pt": "((H (-35 <= DeltaZDividedByXt)) & (H (DeltaZDividedByYt <= 10)))",
+      "formula_match": false
+    },
+    {
+      "reqid": "FSM-012",
+      "project": "LM_requirements",
+      "srs": "The sensor shall change states from FAULT to TRANSITION when the autopilot is not requesting support (not request) and limits are not exceeded (not limits)",
+      "expected": "FSM_Sensor shall  always  satisfy (senstate = sen_fault_state & !request & !limits) => SENSTATE = sen_transition_state",
+      "predicted": "FSM_Sensor shall within 5 ticks satisfy (senstate = sen_fault_state & !request & !limits) => SENSTATE = sen_transition_state",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 7.2,
+      "attempt_log": [
+        {
+          "raw": "FSM_Sensor shall within 5 ticks satisfy (senstate = sen_fault_state & !request & !limits) => SENSTATE = sen_transition_state",
+          "fretish": "FSM_Sensor shall within 5 ticks satisfy (senstate = sen_fault_state & !request & !limits) => SENSTATE = sen_transition_state",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": false,
+      "response": true,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H ((((senstate = sen_fault_state) & (! request)) & (! limits)) -> (SENSTATE = sen_transition_state)))",
+      "predicted_pt": "(H ((H (! ((((senstate = sen_fault_state) & (! request)) & (! limits)) -> (SENSTATE = sen_transition_state)))) -> (O[0,4] (Z FALSE))))",
+      "formula_match": false
+    },
+    {
+      "reqid": "REG-009",
+      "project": "LM_requirements",
+      "srs": "The Inner Loop Airspeed Regulator Shall not command transient changes in translational axial acceleration greater than 32 ft/sec2/sec.",
+      "expected": "Regulator shall always satisfy airspeed_command_acceleration <= 32.0",
+      "predicted": "Regulator shall always satisfy abs(airspeed_command_acceleration) <= 32",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 8.0,
+      "attempt_log": [
+        {
+          "raw": "Regulator shall always satisfy abs(airspeed_command_acceleration) <= 32",
+          "fretish": "Regulator shall always satisfy abs(airspeed_command_acceleration) <= 32",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": false,
+      "fret_valid": false,
+      "fret_error": "These reserved letter combinations cannot be used: abs.",
+      "expected_pt": "(H (airspeed_command_acceleration <= 32.0))",
+      "predicted_pt": "",
+      "formula_match": false
+    },
+    {
+      "reqid": "FSM-010",
+      "project": "LM_requirements",
+      "srs": "The sensor shall change states from NOMINAL to FAULT when limits are exceeded",
+      "expected": "FSM_Sensor shall always satisfy (senstate = sen_nominal_state & limits) => SENSTATE = sen_fault_state",
+      "predicted": "FSM_Sensor shall within 5 ticks satisfy (limits & senstate = sen_nominal_state) => SENSTATE = sen_fault_state",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 6.8,
+      "attempt_log": [
+        {
+          "raw": "FSM_Sensor shall within 5 ticks satisfy (limits & senstate = sen_nominal_state) => SENSTATE = sen_fault_state",
+          "fretish": "FSM_Sensor shall within 5 ticks satisfy (limits & senstate = sen_nominal_state) => SENSTATE = sen_fault_state",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": false,
+      "response": true,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H (((senstate = sen_nominal_state) & limits) -> (SENSTATE = sen_fault_state)))",
+      "predicted_pt": "(H ((H (! ((limits & (senstate = sen_nominal_state)) -> (SENSTATE = sen_fault_state)))) -> (O[0,4] (Z FALSE))))",
+      "formula_match": false
+    },
+    {
+      "reqid": "AP-001",
+      "project": "LM_requirements",
+      "srs": "Roll Autopilot shall engage when the pilot selects the autopilot engage switch in the cockpit and disengage when the switch is deselected. When not engaged, the command to the roll actuator shall be zero.",
+      "expected": "RollAutopilot shall always satisfy ! autopilot_engaged => aileron_cmd = 0.0",
+      "predicted": "RollAutopilot shall always satisfy autopilot_engaged => aileron_cmd = roll_cmd",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 12.2,
+      "attempt_log": [
+        {
+          "raw": "RollAutopilot shall always satisfy autopilot_engaged => aileron_cmd = roll_cmd",
+          "fretish": "RollAutopilot shall always satisfy autopilot_engaged => aileron_cmd = roll_cmd",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H ((! autopilot_engaged) -> (aileron_cmd = 0.0)))",
+      "predicted_pt": "(H (autopilot_engaged -> (aileron_cmd = roll_cmd)))",
+      "formula_match": false
+    },
+    {
+      "reqid": "NN-002",
+      "project": "LM_requirements",
+      "srs": "The minimum value of the NN output, z, shall always be greater than or equal to -0.2, regardless of the input values",
+      "expected": "NN shall always satisfy z >= -0.2",
+      "predicted": "NN shall always satisfy z >= -0.2",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 4.9,
+      "attempt_log": [
+        {
+          "raw": "NN shall always satisfy z >= -0.2",
+          "fretish": "NN shall always satisfy z >= -0.2",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": true,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": true,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H (z >= -0.2))",
+      "predicted_pt": "(H (z >= -0.2))",
+      "formula_match": true
+    },
+    {
+      "reqid": "FSM-013",
+      "project": "LM_requirements",
+      "srs": "The sensor shall change states from TRANSITION to NOMINAL when the autopilot is requesting support (request) and the autopilot reports the correct active mode (mode)",
+      "expected": "FSM_Sensor shall always satisfy (senstate = sen_transition_state & request & activeMode) => SENSTATE = sen_nominal_state",
+      "predicted": "FSM_Sensor shall within 5 ticks satisfy (request & activeMode) => SENSTATE = sen_nominal_state",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 6.9,
+      "attempt_log": [
+        {
+          "raw": "FSM_Sensor shall within 5 ticks satisfy (request & activeMode) => SENSTATE = sen_nominal_state",
+          "fretish": "FSM_Sensor shall within 5 ticks satisfy (request & activeMode) => SENSTATE = sen_nominal_state",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": false,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H ((((senstate = sen_transition_state) & request) & activeMode) -> (SENSTATE = sen_nominal_state)))",
+      "predicted_pt": "(H ((H (! ((request & activeMode) -> (SENSTATE = sen_nominal_state)))) -> (O[0,4] (Z FALSE))))",
+      "formula_match": false
+    },
+    {
+      "reqid": "SWIM-001a",
+      "project": "LM_requirements",
+      "srs": "The SWIM Airspeed algorithm shall output the minimum AGCAS airspeed required to perform a 2g flyup as follows:\n\nAuto GCAS Minimum Vcas (knots) = \nSQRT{[2*Load Factor*Gross Weight]/[Air Density at sea level * \n\t\tCoefficient of Lift Max*Wing Area]} / 1.6891 (ft/s/knots)\nwhere\n\tLoad Factor = 2 gs\n\tGross weight of the aircraft\n\tAir Density at sea level = 0.0023769 slugs/ft^3\n\tCoefficient of Lift Max = 1.24 (CAT I) and 1.10 (CAT III)\n\tWing Area of the F-16 = 300 ft^2\nThus,\nIF CAT I, Auto GCAS Minimum Vcas (knots)  = 1.25921 * SQRT(Gross Weight)  + 10.0\nIF CAT III, Auto GCAS Minimum Vcas (knots)  = 1.33694 * SQRT(Gross Weight) + 10.0",
+      "expected": "SWIM shall always satisfy ((storeCat = CAT1) =>  (CalAirspeedMin = 1.25921 * sqrt(weight) + 10.0))",
+      "predicted": "SWIM shall always satisfy if storeCat == 1 then CalAirspeedMin = 1.25921 * sqrt(weight) + 10.0 else if storeCat == 3 then CalAirspeedMin = 1.33694 * sqrt(weight) + 10.0",
+      "valid": false,
+      "attempts": 3,
+      "seconds": 40.9,
+      "attempt_log": [
+        {
+          "raw": "SWIM shall always satisfy if storeCat == 1 then CalAirspeedMin = 1.25921 * sqrt(weight) + 10.0 else if storeCat == 3 then CalAirspeedMin = 1.33694 * sqrt(weight) + 10.0",
+          "fretish": "SWIM shall always satisfy if storeCat == 1 then CalAirspeedMin = 1.25921 * sqrt(weight) + 10.0 else if storeCat == 3 then CalAirspeedMin = 1.33694 * sqrt(weight) + 10.0",
+          "message": "Syntax error at character 39: expected an expression, found '='",
+          "ok": false
+        },
+        {
+          "raw": "SWIM shall always satisfy if storeCat == 1 then CalAirspeedMin = 1.25921 * sqrt(weight) + 10.0 else if storeCat == 3 then CalAirspeedMin = 1.33694 * sqrt(weight) + 10.0",
+          "fretish": "SWIM shall always satisfy if storeCat == 1 then CalAirspeedMin = 1.25921 * sqrt(weight) + 10.0 else if storeCat == 3 then CalAirspeedMin = 1.33694 * sqrt(weight) + 10.0",
+          "message": "Syntax error at character 39: expected an expression, found '='",
+          "ok": false
+        },
+        {
+          "raw": "SWIM shall always satisfy if storeCat == 1 then CalAirspeedMin = 1.25921 * sqrt(weight) + 10.0 else if storeCat == 3 then CalAirspeedMin = 1.33694 * sqrt(weight) + 10.0",
+          "fretish": "SWIM shall always satisfy if storeCat == 1 then CalAirspeedMin = 1.25921 * sqrt(weight) + 10.0 else if storeCat == 3 then CalAirspeedMin = 1.33694 * sqrt(weight) + 10.0",
+          "message": "Syntax error at character 39: expected an expression, found '='",
+          "ok": false
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": false,
+      "condition": false,
+      "component": false,
+      "timing": false,
+      "response": false,
+      "fret_valid": false,
+      "fret_error": "extraneous input '=' expecting {'(', '-', ID, NUMBER}",
+      "expected_pt": "(H ((storeCat = CAT1) -> (CalAirspeedMin = ((1.25921 * sqrt(weight)) + 10.0))))",
+      "predicted_pt": "",
+      "formula_match": false
+    },
+    {
+      "reqid": "FSM-007",
+      "project": "LM_requirements",
+      "srs": "The autopilot shall change states from PULLUP to TRANSITION when the system is supported and sensor data is good",
+      "expected": "FSM_Autopilot shall always satisfy (state = ap_maneuver_state & supported & good) => STATE = ap_transition_state",
+      "predicted": "FSM_Autopilot shall always satisfy (supported & good & state = apfail) => STATE = ap_transition_state",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 14.8,
+      "attempt_log": [
+        {
+          "raw": "FSM_Autopilot shall always satisfy (supported & good & state = apfail) => STATE = ap_transition_state",
+          "fretish": "FSM_Autopilot shall always satisfy (supported & good & state = apfail) => STATE = ap_transition_state",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "LM-001",
+        "LM-003",
+        "FSM-002"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H ((((state = ap_maneuver_state) & supported) & good) -> (STATE = ap_transition_state)))",
+      "predicted_pt": "(H (((supported & good) & (state = apfail)) -> (STATE = ap_transition_state)))",
+      "formula_match": false
+    },
+    {
+      "reqid": "REG-010",
+      "project": "LM_requirements",
+      "srs": "The Inner Loop Height Regulator Shall not command transient changes in translational height acceleration greater than 32 ft/sec2/sec.",
+      "expected": "Regulator shall always satisfy height_command_acceleration <= 32.0",
+      "predicted": "Regulator shall always satisfy height_command_acceleration <= 32",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 15.0,
+      "attempt_log": [
+        {
+          "raw": "Regulator shall always satisfy height_command_acceleration <= 32",
+          "fretish": "Regulator shall always satisfy height_command_acceleration <= 32",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H (height_command_acceleration <= 32.0))",
+      "predicted_pt": "(H (height_command_acceleration <= 32))",
+      "formula_match": false
+    },
+    {
+      "reqid": "NN-001",
+      "project": "LM_requirements",
+      "srs": "The maximum value of NN output, z, shall always be less than or equal to 1.1, regardless of the input values",
+      "expected": "NN shall always satisfy z <=1.1",
+      "predicted": "NN shall always satisfy z <= 1.1",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 4.5,
+      "attempt_log": [
+        {
+          "raw": "NN shall always satisfy z <= 1.1",
+          "fretish": "NN shall always satisfy z <= 1.1",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": true,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": true,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H (z <= 1.1))",
+      "predicted_pt": "(H (z <= 1.1))",
+      "formula_match": true
+    },
+    {
+      "reqid": "REG-002",
+      "project": "LM_requirements",
+      "srs": "The Inner Loop Pitch Regulator shall not command angular pitch accelerations greater than the capability of the system (50 deg/sec2) for durations exceeding 100 frames (1 second @ 100 hz).",
+      "expected": "Regulator shall never satisfy persisted(100,mcvdt_cmd_fcs_dps2 > 50.0)",
+      "predicted": "Regulator shall for 100 ticks satisfy pitch_command_acceleration <= 50",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 8.7,
+      "attempt_log": [
+        {
+          "raw": "Regulator shall for 100 ticks satisfy pitch_command_acceleration <= 50",
+          "fretish": "Regulator shall for 100 ticks satisfy pitch_command_acceleration <= 50",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": false,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H (! ((H[0,100] (mcvdt_cmd_fcs_dps2 > 50.0)) & (H[0,99] (Y TRUE)))))",
+      "predicted_pt": "(H ((O[0,100] (Z FALSE)) -> (pitch_command_acceleration <= 50)))",
+      "formula_match": false
+    },
+    {
+      "reqid": "FSM-001v1",
+      "project": "LM_requirements",
+      "srs": "Exceeding sensor limits shall latch an autopilot pullup when the pilot is not in control (not standby) and the system is supported without failures (not apfail).",
+      "expected": "FSM  shall  always  satisfy (limits & !standby & !apfail & supported) => pullup",
+      "predicted": "FSM  shall  always  satisfy (limits & !standby & !apfail & supported) => pullup",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 6.5,
+      "attempt_log": [
+        {
+          "raw": "FSM  shall  always  satisfy (limits & !standby & !apfail & supported) => pullup",
+          "fretish": "FSM  shall  always  satisfy (limits & !standby & !apfail & supported) => pullup",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": true,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": true,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H ((((limits & (! standby)) & (! apfail)) & supported) -> pullup))",
+      "predicted_pt": "(H ((((limits & (! standby)) & (! apfail)) & supported) -> pullup))",
+      "formula_match": true
+    },
+    {
+      "reqid": "TSM-003a",
+      "project": "LM_requirements",
+      "srs": "In the single fail state, a good channel average of the remaining two good branches shall be used to determine the selected value (1)",
+      "expected": "TriplexSignalMonitor shall always satisfy FC =1 => set_val = 0.5 * (ia +ib)",
+      "predicted": "in single_fail_reported TriplexSignalMonitor shall always satisfy set_val = mid_value",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 6.6,
+      "attempt_log": [
+        {
+          "raw": "in single_fail_reported TriplexSignalMonitor shall always satisfy set_val = mid_value",
+          "fretish": "in single_fail_reported TriplexSignalMonitor shall always satisfy set_val = mid_value",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": false,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H ((FC = 1) -> (set_val = (0.5 * (ia + ib)))))",
+      "predicted_pt": "(H (single_fail_reported -> (set_val = mid_value)))",
+      "formula_match": false
+    },
+    {
+      "reqid": "REG-003",
+      "project": "LM_requirements",
+      "srs": "The Inner Loop Yaw Regulator Shall not command angular yaw accelerations greater than the capability of the system (50 deg/sec2) for durations exceeding 100 frames (1 second @ 100 hz).",
+      "expected": "Regulator shall never satisfy persisted(100,ncvdt_cmd_fcs_dps2 > 50.0)",
+      "predicted": "Regulator shall always satisfy yaw_command_acceleration <= 50",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 7.5,
+      "attempt_log": [
+        {
+          "raw": "Regulator shall always satisfy yaw_command_acceleration <= 50",
+          "fretish": "Regulator shall always satisfy yaw_command_acceleration <= 50",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": false,
+      "response": false,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H (! ((H[0,100] (ncvdt_cmd_fcs_dps2 > 50.0)) & (H[0,99] (Y TRUE)))))",
+      "predicted_pt": "(H (yaw_command_acceleration <= 50))",
+      "formula_match": false
+    },
+    {
+      "reqid": "AP-003C",
+      "project": "LM_requirements",
+      "srs": "The roll hold reference shall be set to 30 degrees in the same direction as the actual roll angle if the actual roll angle is greater than 30 degrees at the time of roll hold engagement.",
+      "expected": "in roll_hold  mode RollAutopilot shall immediately satisfy (-30.0 >= roll_angle | roll_angle >= 30.0) => roll_hold_reference = 30.0 * sign_roll_angle",
+      "predicted": "when autopilot_engaged and roll_angle > 30 the RollAutopilot shall immediately satisfy roll_hold_reference = 30 * sign_roll_angle",
+      "valid": false,
+      "attempts": 3,
+      "seconds": 29.7,
+      "attempt_log": [
+        {
+          "raw": "when autopilot_engaged and roll_angle > 30 the RollAutopilot shall immediately satisfy roll_hold_reference = 30 * sign_roll_angle",
+          "fretish": "when autopilot_engaged and roll_angle > 30 the RollAutopilot shall immediately satisfy roll_hold_reference = 30 * sign_roll_angle",
+          "message": "Syntax error at character 23: expected component name (or 'shall'), found 'and'",
+          "ok": false
+        },
+        {
+          "raw": "when autopilot_engaged and roll_angle > 30 the RollAutopilot shall immediately satisfy roll_hold_reference = 30 * sign_roll_angle",
+          "fretish": "when autopilot_engaged and roll_angle > 30 the RollAutopilot shall immediately satisfy roll_hold_reference = 30 * sign_roll_angle",
+          "message": "Syntax error at character 23: expected component name (or 'shall'), found 'and'",
+          "ok": false
+        },
+        {
+          "raw": "when autopilot_engaged and roll_angle > 30 the RollAutopilot shall immediately satisfy roll_hold_reference = 30 * sign_roll_angle",
+          "fretish": "when autopilot_engaged and roll_angle > 30 the RollAutopilot shall immediately satisfy roll_hold_reference = 30 * sign_roll_angle",
+          "message": "Syntax error at character 23: expected component name (or 'shall'), found 'and'",
+          "ok": false
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "LM-001",
+        "LM-003"
+      ],
+      "exact": false,
+      "scope": false,
+      "condition": false,
+      "component": false,
+      "timing": false,
+      "response": false,
+      "fret_valid": false,
+      "fret_error": "missing {IF, UNLESS, UPON, WHEN, WHENEVER, WHERE} at 'roll_angle'",
+      "expected_pt": "(H ((roll_hold & (Z (! roll_hold))) -> (((-30.0 >= roll_angle) | (roll_angle >= 30.0)) -> (roll_hold_reference = (30.0 * sign_roll_angle)))))",
+      "predicted_pt": "",
+      "formula_match": false
+    },
+    {
+      "reqid": "FSM-006",
+      "project": "LM_requirements",
+      "srs": "The autopilot shall change states from MANEUVER to STANDBY when the pilot is in control (standby) and sensor data is good",
+      "expected": "FSM_Autopilot shall always satisfy (state = ap_maneuver_state & standby & good) => STATE = ap_standby_state",
+      "predicted": "FSM_Autopilot shall always satisfy (standby & good & state = ap_maneuver_state) => STATE = ap_standby_state",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 22.2,
+      "attempt_log": [
+        {
+          "raw": "FSM_Autopilot shall always satisfy (standby & good & state = ap_maneuver_state) => STATE = ap_standby_state",
+          "fretish": "FSM_Autopilot shall always satisfy (standby & good & state = ap_maneuver_state) => STATE = ap_standby_state",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-007",
+        "LM-001",
+        "LM-003",
+        "FSM-002"
+      ],
+      "exact": true,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": true,
+      "fret_valid": true,
+      "fret_error": "",
+      "expected_pt": "(H ((((state = ap_maneuver_state) & standby) & good) -> (STATE = ap_standby_state)))",
+      "predicted_pt": "(H (((standby & good) & (state = ap_maneuver_state)) -> (STATE = ap_standby_state)))",
+      "formula_match": false
+    }
+  ]
+}

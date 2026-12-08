@@ -1,0 +1,678 @@
+{
+  "target": "liquid_mixer",
+  "traces": 221,
+  "mutants": 57,
+  "killed": 38,
+  "survived": 17,
+  "equivalent": 2,
+  "invalid": 0,
+  "detection_rate": 0.6909090909090909,
+  "baseline_mismatched_requirements": [
+    "LM-001"
+  ],
+  "rows": [
+    {
+      "id": "M001",
+      "file": "lm.c",
+      "line": 14,
+      "kind": "boolean constant false -> true",
+      "original": "    valve_0_on = false;",
+      "mutated": "    valve_0_on = true;",
+      "status": "survived",
+      "new_violations": []
+    },
+    {
+      "id": "M002",
+      "file": "lm.c",
+      "line": 15,
+      "kind": "boolean constant false -> true",
+      "original": "    fill_tank_1 = false;",
+      "mutated": "    fill_tank_1 = true;",
+      "status": "survived",
+      "new_violations": []
+    },
+    {
+      "id": "M003",
+      "file": "lm.c",
+      "line": 16,
+      "kind": "boolean constant false -> true",
+      "original": "    stirring = false;",
+      "mutated": "    stirring = true;",
+      "status": "survived",
+      "new_violations": []
+    },
+    {
+      "id": "M004",
+      "file": "lm.c",
+      "line": 17,
+      "kind": "boolean constant false -> true",
+      "original": "    drain = false;",
+      "mutated": "    drain = true;",
+      "status": "survived",
+      "new_violations": []
+    },
+    {
+      "id": "M005",
+      "file": "lm.c",
+      "line": 23,
+      "kind": "logical operator && -> ||",
+      "original": "    bool start_rise     = in->start_button       && !prev.start_button;",
+      "mutated": "    bool start_rise     = in->start_button       || !prev.start_button;",
+      "status": "survived",
+      "new_violations": []
+    },
+    {
+      "id": "M006",
+      "file": "lm.c",
+      "line": 23,
+      "kind": "negation removed ! -> (none)",
+      "original": "    bool start_rise     = in->start_button       && !prev.start_button;",
+      "mutated": "    bool start_rise     = in->start_button       && prev.start_button;",
+      "status": "killed",
+      "new_violations": [
+        "LM-001"
+      ]
+    },
+    {
+      "id": "M007",
+      "file": "lm.c",
+      "line": 24,
+      "kind": "logical operator && -> ||",
+      "original": "    bool emergency_rise = in->emergency_button   && !prev.emergency_button;",
+      "mutated": "    bool emergency_rise = in->emergency_button   || !prev.emergency_button;",
+      "status": "killed",
+      "new_violations": [
+        "LM-001"
+      ]
+    },
+    {
+      "id": "M008",
+      "file": "lm.c",
+      "line": 24,
+      "kind": "negation removed ! -> (none)",
+      "original": "    bool emergency_rise = in->emergency_button   && !prev.emergency_button;",
+      "mutated": "    bool emergency_rise = in->emergency_button   && prev.emergency_button;",
+      "status": "killed",
+      "new_violations": [
+        "LM-001",
+        "LM-009"
+      ]
+    },
+    {
+      "id": "M009",
+      "file": "lm.c",
+      "line": 25,
+      "kind": "logical operator && -> ||",
+      "original": "    bool level_1_rise   = in->liquid_level_1     && !prev.liquid_level_1;",
+      "mutated": "    bool level_1_rise   = in->liquid_level_1     || !prev.liquid_level_1;",
+      "status": "killed",
+      "new_violations": [
+        "LM-001"
+      ]
+    },
+    {
+      "id": "M010",
+      "file": "lm.c",
+      "line": 25,
+      "kind": "negation removed ! -> (none)",
+      "original": "    bool level_1_rise   = in->liquid_level_1     && !prev.liquid_level_1;",
+      "mutated": "    bool level_1_rise   = in->liquid_level_1     && prev.liquid_level_1;",
+      "status": "killed",
+      "new_violations": [
+        "LM-002",
+        "LM-003"
+      ]
+    },
+    {
+      "id": "M011",
+      "file": "lm.c",
+      "line": 26,
+      "kind": "logical operator && -> ||",
+      "original": "    bool level_2_rise   = in->liquid_level_2     && !prev.liquid_level_2;",
+      "mutated": "    bool level_2_rise   = in->liquid_level_2     || !prev.liquid_level_2;",
+      "status": "survived",
+      "new_violations": []
+    },
+    {
+      "id": "M012",
+      "file": "lm.c",
+      "line": 26,
+      "kind": "negation removed ! -> (none)",
+      "original": "    bool level_2_rise   = in->liquid_level_2     && !prev.liquid_level_2;",
+      "mutated": "    bool level_2_rise   = in->liquid_level_2     && prev.liquid_level_2;",
+      "status": "killed",
+      "new_violations": [
+        "LM-005",
+        "LM-006"
+      ]
+    },
+    {
+      "id": "M013",
+      "file": "lm.c",
+      "line": 27,
+      "kind": "logical operator && -> ||",
+      "original": "    bool t60_rise       = in->timer_60sec_expire && !prev.timer_60sec_expire;",
+      "mutated": "    bool t60_rise       = in->timer_60sec_expire || !prev.timer_60sec_expire;",
+      "status": "survived",
+      "new_violations": []
+    },
+    {
+      "id": "M014",
+      "file": "lm.c",
+      "line": 27,
+      "kind": "negation removed ! -> (none)",
+      "original": "    bool t60_rise       = in->timer_60sec_expire && !prev.timer_60sec_expire;",
+      "mutated": "    bool t60_rise       = in->timer_60sec_expire && prev.timer_60sec_expire;",
+      "status": "killed",
+      "new_violations": [
+        "LM-007",
+        "LM-008"
+      ]
+    },
+    {
+      "id": "M015",
+      "file": "lm.c",
+      "line": 30,
+      "kind": "logical operator && -> ||",
+      "original": "    if (start_rise && !in->liquid_level_1) {",
+      "mutated": "    if (start_rise || !in->liquid_level_1) {",
+      "status": "survived",
+      "new_violations": []
+    },
+    {
+      "id": "M016",
+      "file": "lm.c",
+      "line": 30,
+      "kind": "negation removed ! -> (none)",
+      "original": "    if (start_rise && !in->liquid_level_1) {",
+      "mutated": "    if (start_rise && in->liquid_level_1) {",
+      "status": "killed",
+      "new_violations": [
+        "LM-001"
+      ]
+    },
+    {
+      "id": "M017",
+      "file": "lm.c",
+      "line": 31,
+      "kind": "boolean constant true -> false",
+      "original": "        valve_0_on = true;                                   /* LM-001 */",
+      "mutated": "        valve_0_on = false;                                   /* LM-001 */",
+      "status": "killed",
+      "new_violations": [
+        "LM-001"
+      ]
+    },
+    {
+      "id": "M018",
+      "file": "lm.c",
+      "line": 33,
+      "kind": "logical operator || -> &&",
+      "original": "    if (level_1_rise || emergency_rise) {",
+      "mutated": "    if (level_1_rise && emergency_rise) {",
+      "status": "killed",
+      "new_violations": [
+        "LM-002",
+        "LM-009"
+      ]
+    },
+    {
+      "id": "M019",
+      "file": "lm.c",
+      "line": 34,
+      "kind": "boolean constant false -> true",
+      "original": "        valve_0_on = false;                                  /* LM-002, LM-009 */",
+      "mutated": "        valve_0_on = true;                                  /* LM-002, LM-009 */",
+      "status": "killed",
+      "new_violations": [
+        "LM-002",
+        "LM-009"
+      ]
+    },
+    {
+      "id": "M020",
+      "file": "lm.c",
+      "line": 38,
+      "kind": "logical operator && -> ||",
+      "original": "    if (level_1_rise && !in->emergency_button) {",
+      "mutated": "    if (level_1_rise || !in->emergency_button) {",
+      "status": "survived",
+      "new_violations": []
+    },
+    {
+      "id": "M021",
+      "file": "lm.c",
+      "line": 38,
+      "kind": "negation removed ! -> (none)",
+      "original": "    if (level_1_rise && !in->emergency_button) {",
+      "mutated": "    if (level_1_rise && in->emergency_button) {",
+      "status": "killed",
+      "new_violations": [
+        "LM-003"
+      ]
+    },
+    {
+      "id": "M022",
+      "file": "lm.c",
+      "line": 39,
+      "kind": "boolean constant true -> false",
+      "original": "        fill_tank_1 = true;                                  /* LM-003 */",
+      "mutated": "        fill_tank_1 = false;                                  /* LM-003 */",
+      "status": "killed",
+      "new_violations": [
+        "LM-003"
+      ]
+    },
+    {
+      "id": "M023",
+      "file": "lm.c",
+      "line": 42,
+      "kind": "boolean constant false -> true",
+      "original": "        fill_tank_1 = false;                                 /* LM-003 stop, LM-010 */",
+      "mutated": "        fill_tank_1 = true;                                 /* LM-003 stop, LM-010 */",
+      "status": "killed",
+      "new_violations": [
+        "LM-010"
+      ]
+    },
+    {
+      "id": "M024",
+      "file": "lm.c",
+      "line": 46,
+      "kind": "logical operator && -> ||",
+      "original": "    if (level_2_rise && !(in->timer_60sec_expire || in->emergency_button)) {",
+      "mutated": "    if (level_2_rise || !(in->timer_60sec_expire || in->emergency_button)) {",
+      "status": "survived",
+      "new_violations": []
+    },
+    {
+      "id": "M025",
+      "file": "lm.c",
+      "line": 46,
+      "kind": "negation removed ! -> (none)",
+      "original": "    if (level_2_rise && !(in->timer_60sec_expire || in->emergency_button)) {",
+      "mutated": "    if (level_2_rise && (in->timer_60sec_expire || in->emergency_button)) {",
+      "status": "killed",
+      "new_violations": [
+        "LM-006"
+      ]
+    },
+    {
+      "id": "M026",
+      "file": "lm.c",
+      "line": 46,
+      "kind": "logical operator || -> &&",
+      "original": "    if (level_2_rise && !(in->timer_60sec_expire || in->emergency_button)) {",
+      "mutated": "    if (level_2_rise && !(in->timer_60sec_expire && in->emergency_button)) {",
+      "status": "equivalent",
+      "new_violations": []
+    },
+    {
+      "id": "M027",
+      "file": "lm.c",
+      "line": 47,
+      "kind": "boolean constant true -> false",
+      "original": "        stirring = true;                                     /* LM-006 */",
+      "mutated": "        stirring = false;                                     /* LM-006 */",
+      "status": "killed",
+      "new_violations": [
+        "LM-006"
+      ]
+    },
+    {
+      "id": "M028",
+      "file": "lm.c",
+      "line": 49,
+      "kind": "logical operator || -> &&",
+      "original": "    if (in->timer_60sec_expire || in->emergency_button) {",
+      "mutated": "    if (in->timer_60sec_expire && in->emergency_button) {",
+      "status": "killed",
+      "new_violations": [
+        "LM-012"
+      ]
+    },
+    {
+      "id": "M029",
+      "file": "lm.c",
+      "line": 50,
+      "kind": "boolean constant false -> true",
+      "original": "        stirring = false;                                    /* LM-006 stop, LM-012 */",
+      "mutated": "        stirring = true;                                    /* LM-006 stop, LM-012 */",
+      "status": "killed",
+      "new_violations": [
+        "LM-012"
+      ]
+    },
+    {
+      "id": "M030",
+      "file": "lm.c",
+      "line": 54,
+      "kind": "logical operator && -> ||",
+      "original": "    if (t60_rise && !(in->timer_120sec_expire || in->emergency_button)) {",
+      "mutated": "    if (t60_rise || !(in->timer_120sec_expire || in->emergency_button)) {",
+      "status": "survived",
+      "new_violations": []
+    },
+    {
+      "id": "M031",
+      "file": "lm.c",
+      "line": 54,
+      "kind": "negation removed ! -> (none)",
+      "original": "    if (t60_rise && !(in->timer_120sec_expire || in->emergency_button)) {",
+      "mutated": "    if (t60_rise && (in->timer_120sec_expire || in->emergency_button)) {",
+      "status": "killed",
+      "new_violations": [
+        "LM-008"
+      ]
+    },
+    {
+      "id": "M032",
+      "file": "lm.c",
+      "line": 54,
+      "kind": "logical operator || -> &&",
+      "original": "    if (t60_rise && !(in->timer_120sec_expire || in->emergency_button)) {",
+      "mutated": "    if (t60_rise && !(in->timer_120sec_expire && in->emergency_button)) {",
+      "status": "equivalent",
+      "new_violations": []
+    },
+    {
+      "id": "M033",
+      "file": "lm.c",
+      "line": 55,
+      "kind": "boolean constant true -> false",
+      "original": "        drain = true;                                        /* LM-008 */",
+      "mutated": "        drain = false;                                        /* LM-008 */",
+      "status": "killed",
+      "new_violations": [
+        "LM-008"
+      ]
+    },
+    {
+      "id": "M034",
+      "file": "lm.c",
+      "line": 57,
+      "kind": "logical operator || -> &&",
+      "original": "    if (in->timer_120sec_expire || in->emergency_button) {",
+      "mutated": "    if (in->timer_120sec_expire && in->emergency_button) {",
+      "status": "killed",
+      "new_violations": [
+        "LM-011"
+      ]
+    },
+    {
+      "id": "M035",
+      "file": "lm.c",
+      "line": 58,
+      "kind": "boolean constant false -> true",
+      "original": "        drain = false;                                       /* LM-008 stop, LM-011 */",
+      "mutated": "        drain = true;                                       /* LM-008 stop, LM-011 */",
+      "status": "killed",
+      "new_violations": [
+        "LM-011"
+      ]
+    },
+    {
+      "id": "M036",
+      "file": "lm.c",
+      "line": 62,
+      "kind": "logical operator && -> ||",
+      "original": "    out->valve_1            = fill_tank_1 && !in->liquid_level_2;   /* LM-003, LM-004 */",
+      "mutated": "    out->valve_1            = fill_tank_1 || !in->liquid_level_2;   /* LM-003, LM-004 */",
+      "status": "killed",
+      "new_violations": [
+        "LM-004",
+        "LM-010"
+      ]
+    },
+    {
+      "id": "M037",
+      "file": "lm.c",
+      "line": 62,
+      "kind": "negation removed ! -> (none)",
+      "original": "    out->valve_1            = fill_tank_1 && !in->liquid_level_2;   /* LM-003, LM-004 */",
+      "mutated": "    out->valve_1            = fill_tank_1 && in->liquid_level_2;   /* LM-003, LM-004 */",
+      "status": "killed",
+      "new_violations": [
+        "LM-003",
+        "LM-004"
+      ]
+    },
+    {
+      "id": "M038",
+      "file": "lm.c",
+      "line": 13,
+      "kind": "statement deleted",
+      "original": "    prev = zero;",
+      "mutated": "    /* deleted: prev = zero; */",
+      "status": "killed",
+      "new_violations": [
+        "LM-001",
+        "LM-003",
+        "LM-005",
+        "LM-006",
+        "LM-007",
+        "LM-008",
+        "LM-009"
+      ]
+    },
+    {
+      "id": "M039",
+      "file": "lm.c",
+      "line": 14,
+      "kind": "statement deleted",
+      "original": "    valve_0_on = false;",
+      "mutated": "    /* deleted: valve_0_on = false; */",
+      "status": "survived",
+      "new_violations": []
+    },
+    {
+      "id": "M040",
+      "file": "lm.c",
+      "line": 15,
+      "kind": "statement deleted",
+      "original": "    fill_tank_1 = false;",
+      "mutated": "    /* deleted: fill_tank_1 = false; */",
+      "status": "survived",
+      "new_violations": []
+    },
+    {
+      "id": "M041",
+      "file": "lm.c",
+      "line": 16,
+      "kind": "statement deleted",
+      "original": "    stirring = false;",
+      "mutated": "    /* deleted: stirring = false; */",
+      "status": "survived",
+      "new_violations": []
+    },
+    {
+      "id": "M042",
+      "file": "lm.c",
+      "line": 17,
+      "kind": "statement deleted",
+      "original": "    drain = false;",
+      "mutated": "    /* deleted: drain = false; */",
+      "status": "survived",
+      "new_violations": []
+    },
+    {
+      "id": "M043",
+      "file": "lm.c",
+      "line": 31,
+      "kind": "statement deleted",
+      "original": "        valve_0_on = true;                                   /* LM-001 */",
+      "mutated": "        /* deleted: valve_0_on = true; */                                   /* LM-001 */",
+      "status": "killed",
+      "new_violations": [
+        "LM-001"
+      ]
+    },
+    {
+      "id": "M044",
+      "file": "lm.c",
+      "line": 34,
+      "kind": "statement deleted",
+      "original": "        valve_0_on = false;                                  /* LM-002, LM-009 */",
+      "mutated": "        /* deleted: valve_0_on = false; */                                  /* LM-002, LM-009 */",
+      "status": "killed",
+      "new_violations": [
+        "LM-002",
+        "LM-009"
+      ]
+    },
+    {
+      "id": "M045",
+      "file": "lm.c",
+      "line": 39,
+      "kind": "statement deleted",
+      "original": "        fill_tank_1 = true;                                  /* LM-003 */",
+      "mutated": "        /* deleted: fill_tank_1 = true; */                                  /* LM-003 */",
+      "status": "killed",
+      "new_violations": [
+        "LM-003"
+      ]
+    },
+    {
+      "id": "M046",
+      "file": "lm.c",
+      "line": 42,
+      "kind": "statement deleted",
+      "original": "        fill_tank_1 = false;                                 /* LM-003 stop, LM-010 */",
+      "mutated": "        /* deleted: fill_tank_1 = false; */                                 /* LM-003 stop, LM-010 */",
+      "status": "killed",
+      "new_violations": [
+        "LM-010"
+      ]
+    },
+    {
+      "id": "M047",
+      "file": "lm.c",
+      "line": 47,
+      "kind": "statement deleted",
+      "original": "        stirring = true;                                     /* LM-006 */",
+      "mutated": "        /* deleted: stirring = true; */                                     /* LM-006 */",
+      "status": "killed",
+      "new_violations": [
+        "LM-006"
+      ]
+    },
+    {
+      "id": "M048",
+      "file": "lm.c",
+      "line": 50,
+      "kind": "statement deleted",
+      "original": "        stirring = false;                                    /* LM-006 stop, LM-012 */",
+      "mutated": "        /* deleted: stirring = false; */                                    /* LM-006 stop, LM-012 */",
+      "status": "killed",
+      "new_violations": [
+        "LM-012"
+      ]
+    },
+    {
+      "id": "M049",
+      "file": "lm.c",
+      "line": 55,
+      "kind": "statement deleted",
+      "original": "        drain = true;                                        /* LM-008 */",
+      "mutated": "        /* deleted: drain = true; */                                        /* LM-008 */",
+      "status": "killed",
+      "new_violations": [
+        "LM-008"
+      ]
+    },
+    {
+      "id": "M050",
+      "file": "lm.c",
+      "line": 58,
+      "kind": "statement deleted",
+      "original": "        drain = false;                                       /* LM-008 stop, LM-011 */",
+      "mutated": "        /* deleted: drain = false; */                                       /* LM-008 stop, LM-011 */",
+      "status": "killed",
+      "new_violations": [
+        "LM-011"
+      ]
+    },
+    {
+      "id": "M051",
+      "file": "lm.c",
+      "line": 61,
+      "kind": "statement deleted",
+      "original": "    out->valve_0            = valve_0_on;",
+      "mutated": "    /* deleted: out->valve_0            = valve_0_on; */",
+      "status": "killed",
+      "new_violations": [
+        "LM-002",
+        "LM-009"
+      ]
+    },
+    {
+      "id": "M052",
+      "file": "lm.c",
+      "line": 62,
+      "kind": "statement deleted",
+      "original": "    out->valve_1            = fill_tank_1 && !in->liquid_level_2;   /* LM-003, LM-004 */",
+      "mutated": "    /* deleted: out->valve_1            = fill_tank_1 && !in->liquid_level_2; */   /* LM-003, LM-004 */",
+      "status": "killed",
+      "new_violations": [
+        "LM-004",
+        "LM-010"
+      ]
+    },
+    {
+      "id": "M053",
+      "file": "lm.c",
+      "line": 63,
+      "kind": "statement deleted",
+      "original": "    out->valve_2            = drain;",
+      "mutated": "    /* deleted: out->valve_2            = drain; */",
+      "status": "killed",
+      "new_violations": [
+        "LM-011"
+      ]
+    },
+    {
+      "id": "M054",
+      "file": "lm.c",
+      "line": 64,
+      "kind": "statement deleted",
+      "original": "    out->stirring_motor     = stirring;",
+      "mutated": "    /* deleted: out->stirring_motor     = stirring; */",
+      "status": "killed",
+      "new_violations": [
+        "LM-012"
+      ]
+    },
+    {
+      "id": "M055",
+      "file": "lm.c",
+      "line": 65,
+      "kind": "statement deleted",
+      "original": "    out->timer_60sec_start  = level_2_rise;                  /* LM-005 */",
+      "mutated": "    /* deleted: out->timer_60sec_start  = level_2_rise; */                  /* LM-005 */",
+      "status": "survived",
+      "new_violations": []
+    },
+    {
+      "id": "M056",
+      "file": "lm.c",
+      "line": 66,
+      "kind": "statement deleted",
+      "original": "    out->timer_120sec_start = t60_rise;                      /* LM-007 */",
+      "mutated": "    /* deleted: out->timer_120sec_start = t60_rise; */                      /* LM-007 */",
+      "status": "survived",
+      "new_violations": []
+    },
+    {
+      "id": "M057",
+      "file": "lm.c",
+      "line": 68,
+      "kind": "statement deleted",
+      "original": "    prev = *in;",
+      "mutated": "    /* deleted: prev = *in; */",
+      "status": "killed",
+      "new_violations": [
+        "LM-001"
+      ]
+    }
+  ]
+}

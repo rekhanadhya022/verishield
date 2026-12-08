@@ -1,0 +1,118 @@
+{
+  "summary": {
+    "model": "qwen2.5-coder:7b",
+    "temperature": 0.0,
+    "n": 3,
+    "valid_rate": 1.0,
+    "exact_rate": 0.3333333333333333,
+    "scope_match_rate": 1.0,
+    "condition_match_rate": 1.0,
+    "component_match_rate": 1.0,
+    "timing_match_rate": 1.0,
+    "response_match_rate": 0.3333333333333333,
+    "mean_attempts": 1,
+    "mean_seconds": 16.7,
+    "per_project": {
+      "Liquid_mixer": {
+        "n": 3,
+        "valid_rate": 1.0,
+        "exact_rate": 0.3333333333333333
+      }
+    }
+  },
+  "rows": [
+    {
+      "reqid": "LM-005",
+      "project": "Liquid_mixer",
+      "srs": "When liquid level 2 is reached occurs, the 60 sec timer shall start.",
+      "expected": "when liquid_level_2 the liquid_mixer shall immediately satisfy timer_60sec_start",
+      "predicted": "when liquid_level_2 the liquid_mixer shall immediately satisfy timer_60sec_start",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 44.2,
+      "attempt_log": [
+        {
+          "raw": "when liquid_level_2 the liquid_mixer shall immediately satisfy timer_60sec_start",
+          "fretish": "when liquid_level_2 the liquid_mixer shall immediately satisfy timer_60sec_start",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "AP-003C",
+        "REG-001"
+      ],
+      "exact": true,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": true
+    },
+    {
+      "reqid": "LM-002",
+      "project": "Liquid_mixer",
+      "srs": "When liquid level 1 is reached occurs, the liquid mixer controller shall close valve 0",
+      "expected": "when liquid_level_1 liquid_mixer shall immediately satisfy ! valve_0",
+      "predicted": "when liquid_level_1 the liquid_mixer shall immediately satisfy valve_0 = false",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 3.0,
+      "attempt_log": [
+        {
+          "raw": "when liquid_level_1 the liquid_mixer shall immediately satisfy valve_0 = false",
+          "fretish": "when liquid_level_1 the liquid_mixer shall immediately satisfy valve_0 = false",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "AP-003C",
+        "REG-001"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": false
+    },
+    {
+      "reqid": "LM-010",
+      "project": "Liquid_mixer",
+      "srs": "When emergency button is pressed occurs, the liquid mixer controller shall close valve 1.",
+      "expected": "when emergency_button the liquid_mixer shall immediately satisfy ! valve_1",
+      "predicted": "when emergency_button the liquid_mixer shall immediately satisfy valve_1 = false",
+      "valid": true,
+      "attempts": 1,
+      "seconds": 2.9,
+      "attempt_log": [
+        {
+          "raw": "when emergency_button the liquid_mixer shall immediately satisfy valve_1 = false",
+          "fretish": "when emergency_button the liquid_mixer shall immediately satisfy valve_1 = false",
+          "message": "OK",
+          "ok": true
+        }
+      ],
+      "examples_used": [
+        "FSM-001",
+        "FSM-006",
+        "FSM-007",
+        "AP-003C",
+        "REG-001"
+      ],
+      "exact": false,
+      "scope": true,
+      "condition": true,
+      "component": true,
+      "timing": true,
+      "response": false
+    }
+  ]
+}
