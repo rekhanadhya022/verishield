@@ -244,6 +244,31 @@ def run(cmd: list[str], cwd: Path, timeout: int = 900) -> str:
     return proc.stdout
 
 
+PATCH_MARKER = "verishield_since_patch_v1"
+
+STANDARD_SINCE = """
+-- VeriShield patch: standard past-time "since" (FRET / NuSMV semantics):
+--   (p S q) holds at step i  iff  q held at some step j <= i and p held at every step j < k <= i.
+-- Copilot.Library.PTLTL.since is defined as  eventuallyPrev (s2 ==> alwaysBeen s1),
+-- which is a different operator, so Ogma's direct mapping of S to it changes the meaning.
+since :: Stream Bool -> Stream Bool -> Stream Bool
+since p q = r
+  where
+    r = q || (p && ([False] ++ r))
+"""
+
+
+def patch_since(hs_text: str) -> str:
+    """Use standard ptLTL Since in an Ogma-generated Copilot spec."""
+    if "VeriShield patch" in hs_text:
+        return hs_text
+    patched = re.sub(r"(import\s+Copilot\.Library\.PTLTL\s+\()\s*since\s*,\s*", r"\1", hs_text)
+    if patched == hs_text:
+        raise RuntimeError("unexpected Copilot.hs layout: PTLTL 'since' import not found")
+    marker = "-- | Clock that increases in one-unit steps."
+    return patched.replace(marker, STANDARD_SINCE + "\n" + marker, 1)
+
+
 def generate_monitors(spec: dict, reqs: list[ShieldRequirement], out_dir: Path) -> Path:
     """fcs JSON -> Ogma -> Copilot.hs -> runghc -> monitor.c/.h. Returns the dir with monitor.c."""
     if not OGMA.exists():
@@ -254,7 +279,7 @@ def generate_monitors(spec: dict, reqs: list[ShieldRequirement], out_dir: Path) 
     copilot_dir = out_dir / "copilot"
     # reuse monitors when the requirements did not change
     if (fcs.exists() and fcs.read_text(encoding="utf-8") == new_fcs
-            and (copilot_dir / "monitor.c").exists()):
+            and (copilot_dir / "monitor.c").exists() and (copilot_dir / PATCH_MARKER).exists()):
         return copilot_dir
     fcs.write_text(new_fcs, encoding="utf-8")
     if copilot_dir.exists():
@@ -265,9 +290,13 @@ def generate_monitors(spec: dict, reqs: list[ShieldRequirement], out_dir: Path) 
          "--prop-format", "smv", "--target-dir", str(copilot_dir), "--target-file-name", "monitor"],
         cwd=out_dir)
     hs = next(copilot_dir.glob("*.hs"))
+    original = hs.read_text(encoding="utf-8")
+    (copilot_dir / (hs.stem + ".ogma_original.hs.txt")).write_text(original, encoding="utf-8")
+    hs.write_text(patch_since(original), encoding="utf-8")
     run([str(GHC_BIN / "runghc.exe"), hs.name], cwd=copilot_dir)
     if not (copilot_dir / "monitor.c").exists():
         raise RuntimeError("Copilot did not produce monitor.c")
+    (copilot_dir / PATCH_MARKER).write_text("standard since applied\n", encoding="utf-8")
     return copilot_dir
 
 

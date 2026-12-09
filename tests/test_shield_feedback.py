@@ -73,6 +73,15 @@ def test_shield_c_priority_order():
     assert "void handlerLM_009_G(void)" in src   # guard: enforced whenever the trigger is active
 
 
+def test_since_patch_replaces_copilot_since():
+    hs = ("import           Copilot.Library.PTLTL         (since, previous, alwaysBeen)\n"
+          "x = 1\n-- | Clock that increases in one-unit steps.\nclock = 0\n")
+    out = sb.patch_since(hs)
+    assert "(previous, alwaysBeen)" in out
+    assert "since p q = r" in out and "r = q || (p && ([False] ++ r))" in out
+    assert sb.patch_since(out) == out          # idempotent
+
+
 def test_handler_names_follow_ogma_convention():
     assert sb.handler_name("LM-001") == "handlerLM_001"
     assert sb.c_name("3-x") == "R_3_x"
