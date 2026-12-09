@@ -1,0 +1,75 @@
+\chapter{Testing}
+\label{ch:testing}
+
+VeriShield is itself software that a certification engineer must be able to trust. Its components therefore have an
+automated test suite, run with pytest. This chapter describes what the tests cover. At the end of the project all
+83 tests passed.
+
+\section{Test Suite Overview}
+\begin{table}[h]
+\centering
+\caption{Automated tests per file.}
+\label{tab:tests}
+\begin{tabularx}{\textwidth}{l c L}
+\toprule
+\textbf{File} & \textbf{Tests} & \textbf{What is tested}\\
+\midrule
+\code{test\_srs2fret.py} & 46 & FRETish checker, canonical comparison, LLM output cleaning, retry and repair logic\\
+\code{test\_shield\_feedback.py} & 20 & Fallback derivation, monitor formulas, Shield generation, since patch,
+instrumentation, slicing, conflict test, end-to-end feedback loop\\
+\code{test\_ptltl.py} & 9 & Past-time operators on hand-computed traces; parsing of all FRET formulas\\
+\code{test\_fret\_bridge.py} & 4 & NASA FRET formaliser wrapper\\
+\code{test\_tracecheck.py} & 4 & Trace generation, requirement--code check, detection of a seeded fault\\
+\midrule
+\textbf{Total} & \textbf{83} & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Tests Against NASA's Own Data}
+Several tests compare VeriShield with the NASA tools rather than with expectations written by hand:
+\begin{itemize}
+  \item the FRETish checker accepts all 198 requirements written by FRET's authors;
+  \item every ground-truth requirement uses only variables from its project's variable list;
+  \item the formaliser wrapper reproduces the example in FRET's command-line documentation;
+  \item the formaliser wrapper reproduces every past-time formula stored in FRET's Liquid Mixer export;
+  \item the ptLTL evaluator parses every past-time formula that FRET produces for the case studies.
+\end{itemize}
+
+\section{Tests of Logic and Generation}
+\begin{itemize}
+  \item Each temporal operator (Y, Z, H, O, bounded H and O, S, SI, T) is evaluated on traces whose result was
+        computed by hand.
+  \item Monitoring the per-step body finds the same first violation as the full \code{H} formula, for all 12 Liquid
+        Mixer requirements on many traces.
+  \item Fallbacks are derived correctly for each rule in Table~\ref{tab:fallback}, and no fallback is derived when the
+        response does not name an output.
+  \item The generated Shield applies the highest-priority requirement last and contains its guard handler.
+  \item The since correction replaces the imported function, inserts the standard definition, and is idempotent.
+\end{itemize}
+
+\section{Tests of the LLM Interface Without the LLM}
+The LLM is slow and its output varies, so tests replace it with a function that returns prepared answers. This makes
+the logic around the LLM testable:
+\begin{itemize}
+  \item an answer with an unknown variable is rejected and the error is returned to the model;
+  \item a rejection by the external validator (FRET) is returned to the model;
+  \item retries use temperatures 0, 0.4 and 0.7;
+  \item the boolean repair changes only boolean variables and is recorded;
+  \item when the LLM gives no usable fix, template repair still finds the correct fix for a seeded fault, the
+        localiser ranks the faulty line first, and the regression test has at most three steps;
+  \item for a true conflict, a valid requirement correction is accepted;
+  \item for an ordinary code fault, a requirement correction offered by the LLM is \emph{not} accepted.
+\end{itemize}
+
+\section{Dashboard Tests}
+Each dashboard page was loaded with Streamlit's testing framework, and the Code check and ``load FRET example''
+interactions were executed; no page raised an exception. This test is run as a separate script because it starts
+the full application.
+
+\section{Evaluation Runs as System Tests}
+The evaluation scripts in Chapter~\ref{ch:results} exercise the complete system on many inputs. Several defects in
+VeriShield were found this way and corrected during the project: the checker accepting comparisons with
+\code{true}/\code{false}, a reserved function name in the prompt, retries that repeated the same answer, the Shield
+priority problem and the requirement correction offered for a code fault. These are described where they occur,
+because they show why each part of the design is needed.

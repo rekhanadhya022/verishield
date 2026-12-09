@@ -1,0 +1,5 @@
+The altitude of the aircraft shall never exceed 120 metres.
+When the battery level falls below 15 percent, the aircraft shall command return to launch within 2 seconds.
+The horizontal speed of the aircraft shall always stay below 15 metres per second.
+When the geofence is breached, the aircraft shall immediately command hover.
+When the emergency stop is pressed, the aircraft shall immediately stop the motors.

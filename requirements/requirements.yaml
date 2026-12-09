@@ -1,5 +1,5 @@
 # VeriShield safety rules (first version - default values)
-# Change these values to match your drone and mission.
+# Change these values to match your aircraft and mission.
 
 rules:
   - id: REQ-ALT-01
@@ -18,24 +18,24 @@ rules:
     max: 15
 
   - id: REQ-GEO-01
-    text: Drone must stay inside the geofence (radius from home).
+    text: Aircraft must stay inside the geofence (radius from home).
     param: distance_from_home_m
     max: 500
 
   - id: REQ-BAT-01
-    text: Drone must not arm or take off with low battery.
+    text: Aircraft must not arm or take off with low battery.
     param: battery_pct
     min: 30
     applies_to: [ARM, TAKEOFF]
 
   - id: REQ-BAT-02
-    text: Drone must return home when battery is critical.
+    text: Aircraft must return home when battery is critical.
     param: battery_pct
     min: 15
     action_on_violation: RETURN_TO_LAUNCH
 
   - id: REQ-MOT-01
-    text: Motors must not stop while the drone is in the air.
+    text: Motors must not stop while the aircraft is in the air.
     command: DISARM
     forbidden_when: airborne
 

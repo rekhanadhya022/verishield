@@ -1,0 +1,156 @@
+% =====================================================================
+%  VeriShield - Internship Project Report (CEMILAC)
+%  Compile with pdfLaTeX (Overleaf: upload the whole docs/report folder)
+% =====================================================================
+\documentclass[12pt,a4paper]{report}
+
+% ---------------- Packages ----------------
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{setspace}
+\usepackage{amsmath,amssymb}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+
+% ---------------- Edit these ----------------
+\newcommand{\ProjTitle}{VeriShield}
+\newcommand{\ProjSubtitle}{An Offline Requirements-to-Runtime Assurance Loop Integrating NASA FRET, Copilot and Ogma with a Local LLM}
+\newcommand{\StudentA}{Rekha Shree N}
+\newcommand{\StudentB}{Pavani N R}
+\newcommand{\GuideName}{Shri Yogesh Kumar, Sc.\,`B'}
+\newcommand{\GuideUnit}{RCMA (Software), CEMILAC}
+\newcommand{\ApproverName}{Smt.\ N A Anuradha, Sc.\,`G'}
+\newcommand{\ApproverRole}{Director Systems, CEMILAC}
+\newcommand{\College}{MVJ College of Engineering}
+\newcommand{\StartDate}{DD Month 2026}
+\newcommand{\EndDate}{DD Month 2027}
+\newcommand{\SubmitDate}{DD Month 2027}
+
+% ---------------- Style ----------------
+\onehalfspacing
+\setlength{\parskip}{5pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\ProjTitle}
+\fancyhead[R]{\small\leftmark}
+\fancyfoot[R]{Page | \thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[R]{Page | \thepage}\renewcommand{\headrulewidth}{0pt}}
+\titleformat{\chapter}[display]{\bfseries\LARGE}{\large Chapter \thechapter}{0.4em}{}
+\titlespacing*{\chapter}{0pt}{-20pt}{18pt}
+\captionsetup{font=small,labelfont=bf}
+
+\definecolor{codebg}{gray}{0.96}
+\lstset{basicstyle=\ttfamily\footnotesize, frame=single, breaklines=true, columns=fullflexible,
+        keywordstyle=\bfseries\color{blue!55!black}, commentstyle=\itshape\color{green!40!black},
+        stringstyle=\color{red!50!black}, backgroundcolor=\color{codebg}, numbersep=6pt,
+        showstringspaces=false, xleftmargin=4pt, xrightmargin=4pt}
+\lstdefinelanguage{FRETish}{morekeywords={shall,satisfy,when,whenever,upon,if,then,in,mode,always,never,
+  immediately,eventually,within,for,until,before,after,the,at,next,timepoint,only,while,unless}, sensitive=false}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{#1}}
+
+% Screenshot helper: shows figures/<file> if it exists, otherwise a placeholder box with instructions.
+\newcommand{\screenshot}[3]{%
+\begin{figure}[htbp]
+\centering
+\IfFileExists{figures/#1}{\includegraphics[width=\textwidth]{figures/#1}}{%
+\fbox{\parbox[c][5cm][c]{0.92\textwidth}{\centering\small\textbf{Screenshot placeholder}\\[4pt]
+Save the screenshot as \code{docs/report/figures/#1}\\[2pt] #2}}}
+\caption{#3}
+\label{fig:#1}
+\end{figure}}
+
+\begin{document}
+
+% =====================================================================
+% FRONT MATTER
+% =====================================================================
+\pagenumbering{roman}
+\begin{titlepage}
+\centering
+\IfFileExists{mvj_logo.png}{\includegraphics[width=0.42\textwidth]{mvj_logo.png}\\[0.6cm]}{}
+{\Large\bfseries \College}\\[1.6cm]
+{\Huge\bfseries \ProjTitle}\\[0.5cm]
+{\large \ProjSubtitle}\\[0.6cm]
+{\large Internship Project Report}\\[0.2cm]
+{\large Centre for Military Airworthiness and Certification (CEMILAC), DRDO}\\[2.0cm]
+\begin{tabularx}{\textwidth}{L L}
+\textbf{Prepared by} & \textbf{Reviewed by}\\
+\StudentA & \GuideName\\
+\StudentB & \GuideUnit\\[1.2cm]
+ & \textbf{Approved by}\\
+ & \ApproverName\\
+ & \ApproverRole\\
+\end{tabularx}
+\vfill
+\end{titlepage}
+
+\thispagestyle{empty}
+\begin{center}
+{\LARGE\bfseries \ProjTitle}\\[0.3cm]
+{\large \ProjSubtitle}\\[1.5cm]
+{\large\bfseries Submitted by:}\\[0.2cm]
+\StudentA\\ \StudentB\\[1cm]
+{\large\bfseries Internship Organization:}\\[0.2cm]
+CEMILAC (Centre for Military Airworthiness and Certification), DRDO, Bangalore\\[1cm]
+{\large\bfseries Guide:}\\[0.2cm]
+\GuideName, \GuideUnit\\[1cm]
+{\large\bfseries Internship Duration:}\\[0.2cm]
+\StartDate{} -- \EndDate\\[1cm]
+{\large\bfseries Date of Submission:}\\[0.2cm]
+\SubmitDate
+\end{center}
+\clearpage
+
+\input{chapters/00_frontmatter}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\input{chapters/00_abbreviations}
+\clearpage
+\pagenumbering{arabic}
+
+% =====================================================================
+% MAIN MATTER
+% =====================================================================
+\input{chapters/01_introduction}
+\input{chapters/02_background}
+\input{chapters/03_requirements}
+\input{chapters/04_architecture}
+\input{chapters/05_environment}
+\input{chapters/06_srs2fret}
+\input{chapters/07_fretcore}
+\input{chapters/08_reqcode}
+\input{chapters/09_mutation}
+\input{chapters/10_shield}
+\input{chapters/11_feedback}
+\input{chapters/12_dashboard}
+\input{chapters/12b_worked_example}
+\input{chapters/12c_demo_walkthrough}
+\input{chapters/13_testing}
+\input{chapters/14_results}
+\input{chapters/15_findings}
+\input{chapters/16_limitations}
+\input{chapters/17_conclusion}
+
+\appendix
+\input{chapters/A_appendices}
+
+\input{chapters/Z_references}
+
+\end{document}

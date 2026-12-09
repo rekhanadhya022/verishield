@@ -1,0 +1,193 @@
+\chapter{Module 1: SRS to FRETish Conversion}
+\label{ch:srs2fret}
+
+The first stage of the pipeline converts a plain-English requirement into FRETish. This chapter describes the
+input data, the FRETish checker, the design of the prompt, the validation loop, the repair rule and the method used
+to evaluate the converter. The measured results are reported in Chapter~\ref{ch:results}.
+
+\section{Task Definition}
+The input to the converter is:
+\begin{itemize}
+  \item one requirement statement in plain English, as it would appear in an SRS;
+  \item the name of the component that must satisfy it;
+  \item the list of variables of that component, with their type (boolean, double) and role (input, output,
+        internal, mode), and an optional description.
+\end{itemize}
+The output is one FRETish sentence that uses only the given variables. Giving the variable list to the model is
+realistic: an SRS is normally accompanied by an interface or data dictionary, and FRET itself keeps a variable
+list for each project.
+
+Two examples from FRET's Liquid Mixer project illustrate the task:
+\begin{lstlisting}[language=FRETish]
+SRS : When emergency button is pressed occurs, the liquid mixer controller shall close valve 0.
+FRET: when emergency_button, the liquid_mixer shall immediately satisfy ! valve_0
+
+SRS : When liquid level 2 is reached happens, liquid mixer controller shall start stirring motor
+      until 60 second timer expires or emergency button is pressed.
+FRET: when liquid_level_2, the liquid_mixer shall until (timer_60sec_expire | emergency_button)
+      satisfy stirring_motor
+\end{lstlisting}
+The plain-English text is taken unchanged from FRET's data, including its grammatical errors (``is pressed
+occurs''). Real SRS documents contain similar errors, and the converter must cope with them.
+
+\section{Ground-Truth Data}
+FRET's case studies contain 198 requirements written in FRETish by FRET's authors. Some requirements also carry a
+\code{rationale} field with the requirement in plain English. These pairs (plain English, hand-written FRETish)
+are the ground truth. Table~\ref{tab:gt} shows how many pairs each project provides.
+\begin{table}[h]
+\centering
+\caption{Ground-truth pairs in FRET's case studies.}
+\label{tab:gt}
+\begin{tabular}{l l c c}
+\toprule
+\textbf{Project} & \textbf{Domain} & \textbf{FRETish requirements} & \textbf{With plain English}\\
+\midrule
+FSM & autopilot state machine & 13 & 12\\
+Liquid\_mixer & industrial mixing controller & 12 & 11\\
+LM\_requirements & Lockheed Martin challenges (LMCPS) & 97 & 38\\
+LPC, LPC\_mini & Lift-Plus-Cruise aircraft & 76 & 0\\
+\midrule
+\textbf{Total} & & \textbf{198} & \textbf{61}\\
+\bottomrule
+\end{tabular}
+\end{table}
+For each requirement, the variable list was taken from FRET's own project data, restricted to the variables of
+the requirement's component. For the LMCPS project this reduced the list from 414 variables to between 6 and 43,
+which keeps the prompt short. A check confirmed that every ground-truth FRETish requirement uses only variables from
+its list.
+
+\section{The FRETish Checker}
+\subsection{Purpose}
+The LLM can produce text that is not valid FRETish, or valid FRETish that uses variables that do not exist. Such
+output must be rejected quickly, with an error message precise enough for the LLM to correct it. VeriShield
+therefore has its own FRETish checker, written as a recursive-descent parser that follows FRET's ANTLR grammar
+(\code{Requirement.g4}).
+
+\subsection{Lexical analysis}
+The tokenizer reproduces the behaviour of FRET's ANTLR lexer. Words are read with the same character classes as
+FRET's \code{ID} rule; a whole word that matches a keyword (\code{shall}, \code{satisfy}, \code{when},
+\code{until}, \ldots) becomes a keyword token, otherwise an identifier. Time units such as \code{sec},
+\code{seconds}, \code{ms} variants and \code{ticks} are recognised by the same patterns as in the grammar.
+Operators are matched longest first, so that \code{<=>} is not read as \code{<=} followed by \code{>}.
+
+\subsection{Sentence structure}
+The parser reads the parts of a requirement in the order defined by the grammar:
+\begin{enumerate}
+  \item an optional \textbf{scope} (\code{in}, \code{during}, \code{only}, \code{except}, \code{while},
+        \code{after}, \code{before}, \code{unless in}, \code{when in}, \ldots);
+  \item an optional \textbf{condition}, which may join several qualified conditions with commas and
+        \code{and}/\code{or};
+  \item the \textbf{component} followed by \code{shall} (or \code{shall} followed by the component);
+  \item an optional \textbf{probability} clause;
+  \item an optional \textbf{timing} (\code{always}, \code{never}, \code{immediately}, \code{within N unit},
+        \code{until expr}, \code{at the next timepoint}, \ldots);
+  \item the keyword \code{satisfy} and the \textbf{response} expression.
+\end{enumerate}
+The words \code{when} and \code{if} can start either a scope (\code{when in flight mode}) or a condition
+(\code{when x > 3}). The parser decides by looking ahead for the keyword \code{in}, as the grammar does.
+
+\subsection{Expressions and types}
+Expressions are parsed with a precedence-climbing (Pratt) parser that reproduces the precedence implied by the
+order of alternatives in FRET's grammar: negation binds tightest, then \code{\&}, then \code{|} and \code{xor},
+then implication and equivalence. Comparisons and arithmetic are parsed below these levels.
+
+FRET's grammar separates boolean expressions from numeric expressions. A comparison such as
+\code{valve\_0 = false} is \emph{not} valid FRETish, because both sides of a comparison must be numeric
+expressions and \code{false} is a boolean literal. An early version of the checker accepted this form, and the
+first evaluation reported several LLM outputs as correct even though FRET rejects them. The checker was corrected
+to enforce the same typing as FRET: operands of comparisons and arithmetic must be numeric or variables, and
+operands of logical operators must be boolean or variables. When the error is a comparison with
+\code{true}/\code{false}, the message tells the LLM exactly what to write instead:
+\begin{lstlisting}
+Syntax error at character 71: 'true'/'false' cannot be compared;
+for a boolean variable write  x  or  !x  instead of  x = true / x = false
+\end{lstlisting}
+
+\subsection{Comparison of two requirements}
+To score the LLM, its output must be compared with FRET's hand-written requirement. Text comparison is too
+strict: \code{!valve\_1} and \code{! valve\_1}, or \code{(a \& b)} and \code{b \& a}, mean the same. The checker
+therefore builds a \emph{canonical form} from the parse tree: every sub-expression is fully parenthesised,
+operands of \code{\&} and \code{|} are sorted, double negation is removed, synonymous operators are unified
+(\code{->} and \code{=>}), and time units are normalised (\code{secs} $\rightarrow$ \code{seconds}). It also
+returns the five parts (scope, condition, component, timing, response) in canonical form, so that the evaluation
+can show which parts the LLM got right.
+
+\subsection{Validation of the checker}
+The checker was tested against all 198 FRETish requirements in FRET's case studies and accepts every one. A test
+in the test suite keeps this property. It also rejects a set of malformed sentences (missing \code{shall},
+missing response, broken expression, duration without unit, chained comparison, missing parenthesis, trailing
+text).
+
+\section{Prompt Design}
+The prompt sent to the local LLM has four parts:
+\begin{enumerate}
+  \item A \textbf{system message} with the FRETish template, the list of scopes, conditions and timings, the
+        expression syntax and five rules (output one line only; use the given component; use only listed
+        variables; do not invent numbers; use \code{always} for ``at all times'').
+  \item Three \textbf{hand-written UAV examples} that are not part of any evaluation set, for example
+        ``The altitude of the UAV shall never exceed 120 metres'' $\rightarrow$
+        \code{UAV shall always satisfy altitude <= 120}.
+  \item Five \textbf{examples from FRET's data}, chosen so that their timing words differ (\code{always},
+        \code{immediately}, \code{until}, \ldots) and taken only from \emph{other} projects than the requirement
+        being converted. This prevents the model from copying the answer.
+  \item The \textbf{requirement} itself, with its component and variable list.
+\end{enumerate}
+Two rules were added after the first evaluation showed systematic errors:
+\begin{itemize}
+  \item ``Boolean variables are used directly: write \code{valve} or \code{!valve}, never \code{valve = true}.''
+  \item ``Use \code{absReal(x)} for absolute value; do not write \code{abs}.'' FRET reserves the name \code{abs},
+        and the first prompt had suggested it.
+\end{itemize}
+
+\section{Validation and Retry Loop}
+Each LLM answer goes through the following loop (at most three attempts):
+\begin{enumerate}
+  \item \textbf{Clean} the answer: remove code fences, quotes and prefixes such as ``FRETish:'', and take the
+        first non-empty line.
+  \item \textbf{Check} it with the FRETish checker, including the variable list.
+  \item \textbf{Formalise} it with NASA FRET (Chapter~\ref{ch:fretcore}). FRET is the final authority: it also
+        rejects reserved names that the grammar alone allows.
+  \item If any step fails, add the answer and the error message to the conversation and ask again.
+\end{enumerate}
+The first evaluation showed that the model, at temperature 0, often repeated exactly the same wrong answer after
+receiving the error message, so the retries had no effect. The loop therefore raises the sampling temperature for
+each retry (0, then 0.4, then 0.7), so that later attempts can differ.
+
+\section{Meaning-Preserving Repair}
+The most frequent remaining error was a comparison of a boolean variable with a boolean literal
+(\code{valve\_0 = false}). For variables whose declared type is boolean, the following rewrites keep the meaning
+exactly:
+\begin{center}
+\begin{tabular}{l l}
+\toprule
+\textbf{LLM output} & \textbf{Rewritten}\\
+\midrule
+\code{x = true}, \code{x != false}, \code{true = x} & \code{x}\\
+\code{x = false}, \code{x != true}, \code{false = x} & \code{!x}\\
+\bottomrule
+\end{tabular}
+\end{center}
+The rewrite is applied only to boolean variables (never to numeric ones), only after a failed check, and the
+result must pass the full check and FRET again. Every use is recorded as a separate attempt, and the evaluation
+reports how many accepted outputs needed it (8.2\%).
+
+\section{Evaluation Method}
+The converter was evaluated on the 61 ground-truth pairs. For each pair it received the plain-English text,
+component and variables, and its output was compared with FRET's hand-written FRETish. Four measures were
+computed:
+\begin{description}
+  \item[Valid (NASA FRET).] The output is accepted by NASA FRET's formaliser and uses only known variables.
+  \item[Formula match.] NASA FRET produces the same past-time formula for the output as for the hand-written
+        requirement. Equal formulas imply equal meaning, so this is a \emph{lower bound} on correct meaning: two
+        requirements can mean the same thing and still have different formulas.
+  \item[Exact text match.] The canonical forms are equal.
+  \item[Part match.] Each of scope, condition, component, timing and response is equal.
+\end{description}
+Every attempt, every error message and the examples used are stored with the result, so each row can be inspected.
+
+\section{Use in the Dashboard}
+In the dashboard (Chapter~\ref{ch:dashboard}), the engineer loads requirements by typing them, uploading a text or
+PDF file (statements containing ``shall'' or ``must'' are extracted), or loading a FRET example project. After
+conversion, each requirement is shown with its FRETish, the FRET formula in past-time and future-time logic, the
+earlier LLM attempts and, for example projects, FRET's reference requirement. The engineer may edit the FRETish;
+the edited text is checked again before it can be accepted.

@@ -1,0 +1,189 @@
+\chapter{Background and Literature Review}
+\label{ch:background}
+
+This chapter introduces the concepts and tools on which VeriShield is built: requirements in safety-critical
+software, temporal logic, runtime verification and runtime assurance, the three NASA tools, local language
+models, fault localisation, program repair and mutation testing.
+
+\section{Requirements in Safety-Critical Software}
+A requirement states what a system must do, not how it does it. In airborne software, requirements are
+organised in levels: system requirements are refined into high-level software requirements, and these into
+low-level requirements that a programmer can implement directly. DO-178C asks for bidirectional traceability
+between these levels, the code and the tests, so that every line of code exists for a reason and every
+requirement is verified.
+
+Natural-language requirements have well-known problems. Words such as ``when'', ``until'' and ``immediately'' can
+be read in more than one way; conditions are left implicit; and requirements state what must happen while
+forgetting to state what must \emph{not} happen. These problems are hard to detect by review alone. Formal
+requirements remove the ambiguity by giving each requirement one precise mathematical meaning, which can then be
+checked by tools.
+
+\section{Temporal Logic}
+Requirements of control software are about behaviour over time: ``after the emergency button is pressed, valve 0
+shall be closed'', ``the altitude shall never exceed 120 m'', ``the motor shall run until the timer expires''.
+Temporal logic is the standard formal language for such statements.
+
+\subsection{Discrete-time traces}
+VeriShield treats the system as a sequence of discrete steps (control cycles). A \emph{trace} is a finite
+sequence of states $s_0, s_1, \ldots, s_{n-1}$, where each state assigns a value to every input and output
+variable. A formula is evaluated at a step $i$ of the trace.
+
+\subsection{Past-time linear temporal logic}
+Future-time temporal logic (LTL) talks about what will happen; it cannot be decided at a step without seeing the
+future. Past-time temporal logic (ptLTL) talks only about the current and earlier steps, so its value at step $i$
+is known at step $i$. This makes it the natural logic for runtime monitors: a monitor can give a verdict at every
+step with bounded memory. Table~\ref{tab:ptltl} lists the past-time operators used by FRET and implemented in
+VeriShield.
+
+\begin{table}[h]
+\centering
+\caption{Past-time temporal operators (FRET / NuSMV syntax) and their meaning at step $i$.}
+\label{tab:ptltl}
+\begin{tabularx}{\textwidth}{l l L}
+\toprule
+\textbf{Operator} & \textbf{Name} & \textbf{True at step $i$ if \ldots}\\
+\midrule
+\code{Y p} & previous & $i>0$ and $p$ held at step $i-1$\\
+\code{Z p} & weak previous & $i=0$, or $p$ held at step $i-1$\\
+\code{H p} & historically & $p$ held at every step $j \le i$\\
+\code{O p} & once & $p$ held at some step $j \le i$\\
+\code{p S q} & since & $q$ held at some $j \le i$, and $p$ held at every $k$ with $j < k \le i$\\
+\code{p SI q} & since inclusive & as \code{S}, but $p$ also held at step $j$\\
+\code{p T q} & triggered & $\neg(\neg p \;\code{S}\; \neg q)$\\
+\code{H[a,b] p} & bounded historically & $p$ held at every step $j \in [i-b, i-a]$, $j \ge 0$\\
+\code{O[a,b] p} & bounded once & $p$ held at some step $j \in [i-b, i-a]$, $j \ge 0$\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+A common pattern is \code{Z (! x)}, which is true at the first step and otherwise means ``$x$ was false at the
+previous step''. Combined as \code{x \& Z(!x)}, it detects the step at which $x$ \emph{becomes} true (a rising
+edge). FRET uses this pattern to express ``when $x$'' triggers. Most safety requirements are invariants of the
+form \code{H($\varphi$)}: ``$\varphi$ has held at every step so far''.
+
+\section{Runtime Verification}
+Runtime verification (RV) checks, while a system runs, whether its observed behaviour satisfies a formal
+property. A \emph{monitor} receives the values of the relevant variables at each step, updates a small internal
+state, and reports a verdict. Compared with testing, RV observes the real execution with real inputs; compared
+with static verification, it does not need to analyse every possible execution. For flight software, monitors
+must run in bounded time and memory, so that they cannot themselves disturb the timing of the control loop.
+
+\section{Runtime Assurance and the Simplex Architecture}
+Runtime assurance (RTA) goes one step further than runtime verification: when the monitor detects that the
+system is about to leave its safe envelope, a simple and trusted component takes control and drives the system
+to a safe behaviour. This idea is known as the \emph{Simplex} architecture: a complex, high-performance
+controller is used normally, and a simple, verified safety controller takes over when necessary. The value of
+the approach is that only the monitor and the safety controller must be trusted; the complex controller may
+contain undetected defects. VeriShield's Shield follows this idea at the level of individual outputs: when a
+monitor for a requirement fires, the Shield replaces the controller's output with a fallback value that
+satisfies the requirement.
+
+\section{NASA FRET}
+FRET is developed at NASA Ames Research Center. Engineers write requirements in FRETish, whose general form is
+\begin{center}
+\code{[scope] [condition] component shall [timing] satisfy response}
+\end{center}
+\begin{itemize}
+  \item The \textbf{scope} limits when the requirement applies, for example \code{in flight mode}.
+  \item The \textbf{condition} states the trigger, for example \code{when emergency\_button} or
+        \code{whenever altitude > 100}.
+  \item The \textbf{component} names the system that must satisfy the requirement.
+  \item The \textbf{timing} states when the response must hold: \code{always}, \code{immediately},
+        \code{within 5 seconds}, \code{until stop}, \code{at the next timepoint}, and others.
+  \item The \textbf{response} is a boolean expression over the variables.
+\end{itemize}
+FRET parses each sentence with a grammar, shows its semantics in diagrams for review, and generates formulas in
+several logics, including past-time metric temporal logic. Its case studies include an autopilot finite state
+machine (FSM), a Liquid Mixer controller, the Lift-Plus-Cruise aircraft, and the Lockheed Martin cyber-physical
+challenges (LMCPS). These case studies are the requirement data used in this project.
+
+\section{Copilot}
+Copilot, developed at NASA Langley Research Center with Galois, is a stream-based runtime verification language
+embedded in Haskell. A Copilot program defines \emph{streams}: infinite sequences of values indexed by the step
+number. External streams (\code{extern}) are read from C variables; derived streams are computed from them.
+\emph{Triggers} name a C function to call whenever a boolean stream is true. The Copilot compiler generates a C99
+file with a \code{step()} function that, when called once per control cycle, updates all streams and calls the
+triggers whose guard holds. Because the size of every stream buffer is known at compile time, the generated code
+runs in constant time and constant memory, a property required for hard real-time systems.
+\begin{lstlisting}[language=Haskell,caption={A small Copilot specification.}]
+altitude :: Stream Double
+altitude = extern "altitude" Nothing
+
+spec :: Spec
+spec = trigger "handler_REQ_ALT_01" (altitude > 120) [arg altitude]
+\end{lstlisting}
+Copilot also provides libraries for past-time temporal logic (\code{Copilot.Library.PTLTL}) with functions such
+as \code{previous}, \code{alwaysBeen} and \code{since}.
+
+\section{NASA Ogma}
+Ogma, also from NASA, is a command-line tool that generates runtime monitoring applications. It reads
+requirement specifications in several formats, including FRET component specifications (FCS), translates their
+temporal formulas into Copilot, and fills templates that integrate the monitors into NASA cFS, ROS~2 or F'
+applications. Its \code{standalone} command produces only the Copilot specification, without any flight-software
+framework. For each requirement it produces a boolean stream \code{prop<Name>} and a trigger
+\code{handler<Name>} that fires when the property is false.
+
+\section{Large Language Models for Requirements}
+Large language models (LLMs) are neural networks trained on large text and code corpora. They can translate
+between natural language and structured languages, which makes them promising for converting SRS text into
+formal notations. Two concerns limit their direct use in certification: their output can be wrong in subtle ways,
+and cloud-hosted models cannot be used on air-gapped systems with sensitive data. VeriShield addresses the first
+concern by validating every output with a formal tool and requiring engineer approval, and the second by running
+a 7-billion-parameter model (Qwen2.5-Coder-7B) locally through Ollama.
+
+\section{Fault Localisation}
+When a test or a monitor shows that a program is wrong, the next question is \emph{where} the fault is.
+Spectrum-based fault localisation (SBFL) answers this with execution data: it runs the program on many inputs,
+records which statements each run executed, and ranks statements that are executed more often in failing runs
+than in passing runs. A widely used score is the Ochiai coefficient:
+\begin{equation}
+\mathrm{Ochiai}(s) = \frac{e_f(s)}{\sqrt{F \cdot \big(e_f(s) + e_p(s)\big)}}
+\end{equation}
+where $e_f(s)$ and $e_p(s)$ are the numbers of failing and passing runs that executed statement $s$, and $F$ is
+the total number of failing runs. SBFL is known to struggle with faults in statements that every run executes and
+with omission faults, where the faulty code is missing.
+
+\section{Automated Program Repair}
+Automated program repair tries to produce a patch that makes a failing program pass its tests. Two families exist:
+\emph{generate-and-validate} approaches apply candidate edits (for example, operator replacements) at suspicious
+locations and keep those that pass all tests; and \emph{learning-based} approaches, including LLMs, generate
+patches from the code and the failure description. A known risk of both is \emph{overfitting}: a patch that passes
+the available tests without fixing the real problem. VeriShield reduces this risk by validating each patch against
+all requirements on many traces, not only the failing test.
+
+\section{Mutation Testing}
+Mutation testing measures how good a set of checks is at finding faults. Small syntactic changes (mutants) are made
+to the program, for example replacing \code{\&\&} by \code{||}. A mutant is \emph{killed} if the checks detect it.
+Some mutants behave exactly like the original program (\emph{equivalent} mutants) and cannot be killed by any
+check. The ratio of killed mutants to non-equivalent mutants is a standard measure of fault-detection ability.
+VeriShield uses mutation testing both to evaluate its checks and as the source of seeded faults for the Shield and
+the feedback loop.
+
+\section{Previous Work: SpecTacular AI}
+In our earlier internship (July--August 2025) we built SpecTacular AI, an offline system that extracted
+requirements from SRS PDF documents, retrieved relevant context, generated test cases and produced a traceability
+matrix. That work stayed at the level of natural-language test descriptions. VeriShield moves to formal
+requirements whose meaning is precise, to monitors that execute, and to evidence that is measured rather than
+described.
+
+\section{Summary of the Gap}
+Table~\ref{tab:gap} summarises which capabilities each NASA tool provides and which ones VeriShield adds.
+\begin{table}[h]
+\centering
+\caption{Capabilities of the NASA tools and of VeriShield.}
+\label{tab:gap}
+\begin{tabularx}{\textwidth}{L c c c c}
+\toprule
+\textbf{Capability} & \textbf{FRET} & \textbf{Copilot} & \textbf{Ogma} & \textbf{VeriShield}\\
+\midrule
+Plain SRS text as input & -- & -- & -- & \checkmark\\
+Formal requirements & \checkmark & -- & -- & \checkmark\\
+Requirement--code check & -- & -- & -- & \checkmark\\
+Real-time C monitors & -- & \checkmark & \checkmark & \checkmark\\
+Active override (Shield) & -- & -- & -- & \checkmark\\
+Violation $\rightarrow$ requirement and code line & -- & -- & -- & \checkmark\\
+Fix and regression-test proposal & -- & -- & -- & \checkmark\\
+One automated, offline pipeline on Windows & -- & -- & -- & \checkmark\\
+\bottomrule
+\end{tabularx}
+\end{table}

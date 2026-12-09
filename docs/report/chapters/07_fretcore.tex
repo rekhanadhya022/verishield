@@ -1,0 +1,67 @@
+\chapter{Module 2: NASA FRET Formaliser on Windows}
+\label{ch:fretcore}
+
+FRET is distributed as an Electron desktop application. VeriShield needs only one of its functions: turning a
+FRETish sentence into temporal logic formulas. This chapter describes how that function is run directly, without
+the desktop application, and how the result was validated.
+
+\section{Locating the Formaliser}
+FRET's command-line interface (\code{fretCLI.js}) has a \code{formalize} command. Its implementation is short: it
+calls the function \code{compile} from \code{app/parser/FretSemantics.js} and prints one of the formulas from the
+returned object. The object contains several formulas, among them:
+\begin{itemize}
+  \item \code{ptExpanded}: past-time metric temporal logic, used for monitoring;
+  \item \code{ftExpanded}: future-time logic over finite traces;
+  \item \code{ftInfAUExpanded}: future-time logic over infinite traces.
+\end{itemize}
+The import graph of \code{FretSemantics.js} was followed file by file. It consists of 34 source files inside FRET
+and two npm packages, \code{antlr4} (4.8.0) and \code{product-iterable} (3.0.1), plus the Node.js built-in
+\code{child\_process}.
+
+\section{The Wrapper}
+The wrapper \code{fretcore/formalize.js} has its own \code{package.json} with exactly these dependencies and the
+Babel compiler. It works as follows:
+\begin{enumerate}
+  \item It registers Babel so that FRET's ES-module source files are compiled to CommonJS when they are loaded.
+        Only files inside FRET's \code{app} folder are compiled; FRET's files are not changed on disk.
+  \item It redirects module resolution, so that FRET's \code{import} statements find the two npm packages in the
+        wrapper's own \code{node\_modules} folder.
+  \item It reads a JSON array of FRETish sentences from standard input, calls \code{compile} for each, and writes a
+        JSON array of results (\code{pt}, \code{ft}, \code{ftInf}, variables, or an error message).
+\end{enumerate}
+The Python module \code{srs2fret/fret.py} calls the wrapper as a subprocess. Many sentences are sent in one call,
+so the cost of starting Node.js (about 0.9 seconds) is paid once per batch.
+
+\section{Example}
+For the sentence from FRET's own documentation, the wrapper returns exactly the formula given there:
+\begin{lstlisting}
+input : sw shall within 500 ticks satisfy x
+ft    : ((F[0,500] x) | (F[0,499] LAST))
+pt    : (H ((H (! x)) -> (O[0,499] (Z FALSE))))
+\end{lstlisting}
+For the Liquid Mixer requirement LM-009:
+\begin{lstlisting}
+input : when emergency_button, the liquid_mixer shall immediately satisfy ! valve_0
+pt    : (H ((emergency_button & (Z (! emergency_button))) -> (! valve_0)))
+\end{lstlisting}
+The formula reads: at every step so far, if the emergency button is pressed now and was not pressed at the
+previous step (a rising edge), then valve 0 is closed.
+
+\section{Validation}
+Two checks confirm that the wrapper behaves like FRET:
+\begin{enumerate}
+  \item All 198 case-study requirements were formalised. 197 succeeded; the one failure (requirement NLG-006)
+        uses a variable named \code{T}, which FRET reserves because \code{T} is also a temporal operator. FRET's
+        own application rejects it in the same way.
+  \item For the Liquid Mixer project, FRET's export file stores the past-time formula that FRET computed for each
+        requirement. The wrapper reproduces every stored formula exactly. This is checked by an automated test.
+\end{enumerate}
+
+\section{Role in the Pipeline}
+The formaliser is used in four places:
+\begin{itemize}
+  \item as the final validation of every LLM output (Chapter~\ref{ch:srs2fret});
+  \item to compute the past-time formulas used by the requirement--code check (Chapter~\ref{ch:reqcode});
+  \item to compute the formulas that Ogma turns into Copilot monitors (Chapter~\ref{ch:shield});
+  \item to validate requirement corrections proposed by the feedback loop (Chapter~\ref{ch:feedback}).
+\end{itemize}

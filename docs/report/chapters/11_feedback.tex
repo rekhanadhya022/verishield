@@ -1,0 +1,161 @@
+\chapter{Module 6: Feedback Loop --- Localisation, Fix and Regression Test}
+\label{ch:feedback}
+
+When the requirement--code check or the Shield finds a violation, the engineer needs to know three things: where
+the cause is, how to correct it, and how to make sure it does not come back. The feedback loop answers these
+questions automatically and presents the answer as a proposal. Nothing is changed until the engineer approves it.
+This chapter describes each step of the loop.
+
+\section{Overview}
+For one violated requirement of one program version, the loop (\code{feedback/propose.py}) performs:
+\begin{enumerate}
+  \item \textbf{Regression test:} find the shortest input trace that still shows the violation.
+  \item \textbf{Localisation:} rank the source lines by how likely they are to cause the violation.
+  \item \textbf{Code fix:} ask the local LLM for a one-line correction; if it fails, try template repairs.
+  \item \textbf{Validation:} accept a fix only if it passes strict checks.
+  \item \textbf{Requirement correction:} if the violation is caused by a conflict between requirements, propose a
+        corrected requirement instead.
+  \item \textbf{Proposal record:} store everything for the engineer's decision.
+\end{enumerate}
+
+\section{Regression Test Minimisation}
+The check usually finds several failing traces of up to 40 steps. A long trace is hard to understand and slow to
+run, so the loop reduces it:
+\begin{enumerate}
+  \item Choose the shortest failing trace.
+  \item Cut it after the first failing step.
+  \item For each step and each input, if the input changes at that step, try keeping its previous value instead;
+        keep the change only if the trace still fails. Repeat until no change can be removed.
+  \item Remove leading steps in which all inputs are false, if the trace still fails.
+\end{enumerate}
+The result is a short trace in which every input change is necessary. For the seeded fault ``valve 2 is not closed
+on emergency'', the regression test has two steps:
+\begin{center}
+\begin{tabular}{c c c c c c c}
+\toprule
+\textbf{Step} & \textbf{start} & \textbf{emergency} & \textbf{level 1} & \textbf{level 2} & \textbf{t60 expire} & \textbf{t120 expire}\\
+\midrule
+0 & 0 & 0 & 0 & 0 & 1 & 0\\
+1 & 0 & 1 & 0 & 0 & 1 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+At step 0 the 60-second timer expires, so valve 2 opens; at step 1 the emergency button is pressed, and LM-011
+requires valve 2 to close. The test fails on the faulty code and, by construction of the validation, passes on the
+fixed code.
+
+\section{Fault Localisation}
+\subsection{Line coverage}
+To know which lines run in each trace, the controller source is instrumented automatically
+(\code{feedback/instrument.py}): a probe \code{VS\_HIT(n);} is inserted before every statement inside a function
+body, where \code{n} is the original line number. The harness prints the lines hit in each trace. The instrumented
+copy is built separately; the original source is not changed.
+
+\subsection{Spectrum-based ranking}
+Each trace is marked as failing or passing for the violated requirement. For each executed line, the Ochiai score
+(Chapter~\ref{ch:background}) is computed from the number of failing and passing traces that executed it.
+
+\subsection{Static backward slice}
+Not every line can affect the violated output. Starting from the outputs that appear in the requirement's response
+(for LM-011, \code{valve\_2}), the slice follows assignments backwards: \code{out->valve\_2 = drain} adds
+\code{drain}; the assignments to \code{drain} add the conditions of the \code{if} statements around them, and so on.
+Lines in the slice are ranked before lines outside it.
+
+\subsection{Requirement-aware bonus}
+Plain spectrum scores fail for an important kind of fault: a wrong condition in an \code{if} statement that is
+executed in every trace. In the example, the faulty line
+\begin{lstlisting}[language=C]
+if (in->timer_120sec_expire) {          /* should also check in->emergency_button */
+\end{lstlisting}
+runs at every step of every trace, so its score cannot distinguish it from other always-executed lines; in the first
+version it was ranked sixth.
+
+The requirement contains more information than ``fail'' or ``pass'': its fallback tells which value the output
+should have had (\code{valve\_2 := 0}). The localiser follows the output to the variables that carry its value
+(\code{drain}), finds the assignments that would produce the expected value (\code{drain = false}), and adds a bonus
+to those assignments (0.5) and to the \code{if} statements that guard them (1.0). With this bonus the faulty line is
+ranked first.
+
+\section{Code Fix by the Local LLM}
+The LLM receives:
+\begin{itemize}
+  \item the requirement in FRETish and in plain English;
+  \item the regression test as a table of inputs and outputs, and the expected value
+        (``valve\_2 is 1 but the requirement needs valve\_2 = 0'');
+  \item the numbered source code;
+  \item the five most suspicious lines.
+\end{itemize}
+It must answer in JSON with one line number from the suspicious list and the complete corrected line. Early versions
+asked for a list of edits anywhere in the file; the 7B model then often edited the wrong lines or broke the brace
+structure. Restricting the task to one line from a short list, and rejecting answers that change whether a line
+opens a block, made the answers usable. Up to three attempts are made, with rising temperature and with the reason
+for each rejection.
+
+\section{Template Repair}
+If the LLM does not produce a valid fix, the loop tries standard edits on the suspicious lines, in rank order:
+\begin{itemize}
+  \item every single mutation of the line (logical operator, boolean constant, negation), which can undo faults of
+        the same kinds;
+  \item adding an input named in the requirement to an \code{if} condition, as \code{|| in->X}, which repairs
+        missing-condition faults such as the example above.
+\end{itemize}
+This is the generate-and-validate approach to program repair. For the example, the template
+``add condition \code{|| in->emergency\_button} on line 57'' restored exactly the original correct line.
+
+\section{Validation of a Fix}
+A proposed fix, from the LLM or from a template, is accepted only if all four conditions hold:
+\begin{enumerate}
+  \item the changed program compiles;
+  \item the regression test passes;
+  \item the violated requirement holds on all 221 check traces;
+  \item no other requirement fails on a trace on which it did not fail before.
+\end{enumerate}
+The fourth condition prevents a fix that moves the problem elsewhere. The report states which method produced each
+accepted fix.
+
+\section{Requirement Correction for True Conflicts}
+\subsection{When a requirement may be changed}
+Sometimes every code fix for a requirement breaks another requirement. This happens for LM-001 on the original
+controller: opening valve 0 at the step where start and emergency occur together satisfies LM-001 but breaks LM-009.
+In such a case the defect is in the requirements, and the right correction is to the requirement.
+
+However, changing a requirement is dangerous: a weakened requirement could simply accept buggy code. During the
+evaluation, an early version of the loop proposed a requirement correction for an ordinary code fault, only because
+the template edits it tried broke other requirements. A strict test was therefore added.
+
+\subsection{The conflict test}
+Let $\varphi_1$ and $\varphi_2$ be the per-step formulas of the violated requirement and of a requirement that the
+attempted fixes broke. At the last step of the regression test, the loop tries every combination of values of the
+outputs that appear in the two formulas, keeping the history of earlier steps. If \emph{no} combination makes both
+formulas true, the requirements are in true conflict and a requirement correction may be proposed. If at least one
+combination satisfies both, some correct code exists, so the problem is in the code and the requirement must not be
+changed.
+
+\subsection{Proposing the correction}
+For a true conflict, the LLM receives the requirement to correct, the conflicting requirements, the variables and
+the regression test, with an example of how to add an exception inside the response. The proposed FRETish must pass
+the checker and NASA FRET, and the current code must satisfy the corrected requirement on all traces. For the
+LM-001/LM-009 conflict the accepted proposal was:
+\begin{lstlisting}[language=FRETish]
+when start_button liquid_mixer shall immediately satisfy
+     if (! liquid_level_1 & ! emergency_button) then valve_0
+\end{lstlisting}
+It keeps the intent of LM-001 and adds the exception that an emergency takes precedence.
+
+\section{The Proposal Record}
+Every analysis produces a JSON record with: the violated requirement, the number of failing traces, the ranked
+lines with their scores, the regression test, every attempt (LLM, template or requirement) with its explanation and
+the reason it was accepted or rejected, the accepted code fix as a unified diff or the corrected requirement, the
+result of the conflict test, and a field for the engineer's decision. In the dashboard the engineer approves or
+rejects the proposal with a note. Approving a code fix writes the new source and keeps a backup of the old one;
+approving a requirement correction stores it as an accepted requirement. Both are recorded in the audit log.
+
+\section{Evaluation Procedures}
+Two scripts measure the loop on all killed mutants:
+\begin{description}
+  \item[\code{feedback/eval\_localize.py}] runs the localiser for each killed mutant and the first requirement it
+        breaks, and records the rank of the mutated line. For deleted statements, whose line no longer contains
+        code, it also records the rank of the nearest line or the enclosing \code{if}.
+  \item[\code{feedback/eval\_fix.py}] runs the full loop for each killed mutant and records whether a valid fix was
+        found, by which method, whether it restores the original code, and the length of the regression test.
+\end{description}

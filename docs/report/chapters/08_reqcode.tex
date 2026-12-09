@@ -1,0 +1,134 @@
+\chapter{Module 3: Requirement--Code Consistency Check}
+\label{ch:reqcode}
+
+The second new component checks, before any monitor is deployed, whether the target code satisfies the
+formalised requirements. This chapter describes the target program, the method of checking by trace testing, the
+past-time logic evaluator, the generation of input traces and the report produced.
+
+\section{Choice of Method}
+The proposal described two possible methods: comparing conditions in the code with conditions in the formulas
+statically, and comparing behaviour by running the code. Static comparison works for simple threshold checks
+(\code{if (alt > 120)} against \code{alt <= 120}) but cannot handle requirements whose meaning depends on history
+(``until'', ``when \ldots becomes true''). VeriShield therefore uses \emph{trace testing}: the code is executed on
+many input sequences, its inputs and outputs are recorded at every step, and each requirement's past-time formula
+is evaluated on the recorded trace. A step at which the formula is false is a concrete, reproducible mismatch.
+
+\section{The Target Program}
+\subsection{Why a target had to be written}
+The NASA repositories contain requirements and small test programs, but no program that implements a set of FRET
+requirements. A target was therefore written for this project: \code{targets/liquid\_mixer}, a C controller that
+implements the 12 requirements of FRET's Liquid Mixer case study. Writing the target ourselves is a deviation from
+the proposal's plan to use only repository examples; it is stated here and in the limitations.
+
+\subsection{The Liquid Mixer requirements}
+The controller has six boolean inputs (start button, emergency button, two level sensors, two timer-expiry
+signals) and six boolean outputs (three valves, the stirring motor, two timer-start signals).
+Table~\ref{tab:lmreq} lists the requirements as written in FRET.
+
+\begin{longtable}{p{1.5cm} p{12.5cm}}
+\caption{FRET's Liquid Mixer requirements (FRETish, unchanged).}\label{tab:lmreq}\\
+\toprule
+\textbf{ID} & \textbf{FRETish}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{FRETish}\\
+\midrule
+\endhead
+LM-001 & \code{when start\_button liquid\_mixer shall immediately satisfy if ! liquid\_level\_1 then valve\_0}\\
+LM-002 & \code{when liquid\_level\_1 liquid\_mixer shall immediately satisfy ! valve\_0}\\
+LM-003 & \code{when liquid\_level\_1 the liquid\_mixer shall until emergency\_button satisfy if ! liquid\_level\_2 then valve\_1}\\
+LM-004 & \code{when liquid\_level\_2 the liquid\_mixer shall immediately satisfy !valve\_1}\\
+LM-005 & \code{when liquid\_level\_2 the liquid\_mixer shall immediately satisfy timer\_60sec\_start}\\
+LM-006 & \code{when liquid\_level\_2, the liquid\_mixer shall until (timer\_60sec\_expire | emergency\_button) satisfy stirring\_motor}\\
+LM-007 & \code{when timer\_60sec\_expire the liquid\_mixer shall immediately satisfy timer\_120sec\_start}\\
+LM-008 & \code{when timer\_60sec\_expire, the liquid\_mixer shall until (timer\_120sec\_expire | emergency\_button) satisfy valve\_2}\\
+LM-009 & \code{when emergency\_button, the liquid\_mixer shall immediately satisfy ! valve\_0}\\
+LM-010 & \code{when emergency\_button the liquid\_mixer shall immediately satisfy ! valve\_1}\\
+LM-011 & \code{when emergency\_button the liquid\_mixer shall immediately satisfy ! valve\_2}\\
+LM-012 & \code{when emergency\_button the liquid\_mixer shall immediately satisfy ! stirring\_motor}\\
+\bottomrule
+\end{longtable}
+
+\subsection{Implementation}
+In FRET, ``\code{when X}'' triggers at the step where $X$ \emph{becomes} true. The controller therefore stores the
+inputs of the previous step and computes rising edges. Requirements with ``until'' are implemented as latched
+states that are set by the trigger and cleared by the stop condition. An extract:
+\begin{lstlisting}[language=C,caption={Extract of the Liquid Mixer controller (\code{lm.c}).}]
+bool emergency_rise = in->emergency_button && !prev.emergency_button;
+bool t60_rise       = in->timer_60sec_expire && !prev.timer_60sec_expire;
+
+/* Valve 2: after 60 s timer expires, until 120 s timer expires or emergency. */
+if (t60_rise && !(in->timer_120sec_expire || in->emergency_button)) {
+    drain = true;                                        /* LM-008 */
+}
+if (in->timer_120sec_expire || in->emergency_button) {
+    drain = false;                                       /* LM-008 stop, LM-011 */
+}
+out->valve_2 = drain;
+prev = *in;
+\end{lstlisting}
+
+\subsection{Trace harness}
+A small harness (\code{harness.c}) reads input rows from standard input, calls the controller once per row and
+prints the inputs and outputs as comma-separated values. A line \code{\#reset} resets the controller, so that many
+traces can be run in one process. When compiled with \code{VS\_COVERAGE}, the harness also prints which source
+lines were executed in each trace (used in Chapter~\ref{ch:feedback}).
+
+\section{The Past-Time Logic Evaluator}
+\subsection{Purpose}
+FRET produces formulas but does not evaluate them on traces. VeriShield therefore includes its own evaluator
+(\code{reqcode/ptltl.py}) for FRET's past-time syntax, which follows FRET's NuSMV grammar. Being independent of
+Copilot, it is also used to cross-check the Copilot monitors (Chapter~\ref{ch:shield}).
+
+\subsection{Algorithm}
+A formula is parsed into a tree. The evaluator computes, bottom-up, the value of every sub-formula at every step of
+the trace, so each operator is evaluated in a single pass. The recurrences used for the unbounded operators are:
+\begin{align*}
+(\code{H}\,p)_i &= p_i \wedge (\code{H}\,p)_{i-1}, & (\code{H}\,p)_{-1} &= \text{true}\\
+(\code{O}\,p)_i &= p_i \vee (\code{O}\,p)_{i-1}, & (\code{O}\,p)_{-1} &= \text{false}\\
+(p\;\code{S}\;q)_i &= q_i \vee \big(p_i \wedge (p\;\code{S}\;q)_{i-1}\big), & (p\;\code{S}\;q)_{-1} &= \text{false}\\
+(p\;\code{SI}\;q)_i &= p_i \wedge \big(q_i \vee (p\;\code{SI}\;q)_{i-1}\big) & &
+\end{align*}
+\code{Y} and \code{Z} shift the sequence by one step with \emph{false} and \emph{true} at step 0. Bounded operators
+(\code{H[a,b]}, \code{O[a,b]}, \code{S[a,b]}) are evaluated over the window $[i-b, i-a]$ restricted to
+non-negative steps. \code{p T q} is evaluated as $\neg(\neg p\;\code{S}\;\neg q)$. Arithmetic, comparisons and
+functions such as \code{absReal} are supported. The first step at which a requirement's formula is false is
+reported as the violation.
+
+\subsection{Validation}
+The evaluator is tested on hand-computed traces for every operator, on FRET's ``within'' formula pattern and on the
+Liquid Mixer emergency requirement, and it parses every past-time formula that FRET produces for the 197 valid
+case-study requirements.
+
+\section{Input Traces}
+Two kinds of traces are generated, with fixed random seeds so that results are reproducible:
+\begin{description}
+  \item[Random traces.] 200 traces of 40 steps. Each input starts true with probability 0.2 and toggles with
+        probability 0.15 at each step, so that rising and falling edges occur regularly.
+  \item[Simultaneous-edge traces.] For every pair of inputs, a 5-step trace in which both inputs rise at the same
+        step, stay high, and fall; and for every single input, a trace with two separate pulses. With six inputs
+        this gives 15 + 6 = 21 traces.
+\end{description}
+The simultaneous-edge traces exist because random traces rarely make two particular inputs change at exactly the
+same step, while such coincidences are a common source of conflicts between requirements.
+
+\section{Running the Check}
+For a target, the check:
+\begin{enumerate}
+  \item compiles the controller and harness with clang;
+  \item formalises the target's requirements with NASA FRET;
+  \item runs all 221 traces in one process;
+  \item evaluates every requirement on every trace;
+  \item reports, per requirement, the number of failing traces and, for the first failure, the trace, the step,
+        the values at the failing step and the five steps before it.
+\end{enumerate}
+On the original controller, the whole check takes 3.6 seconds.
+
+\section{Result on the Original Controller}
+Eleven of the twelve requirements hold on all traces. Requirement LM-001 fails on 36 traces, always at a step where
+the start button and the emergency button become true at the same time. At such a step, LM-001 requires valve 0 to
+open (the tank is not yet at level 1) and LM-009 requires valve 0 to close. No output value satisfies both. The
+controller gives priority to the emergency, so LM-001 is violated. FRET's own realizability analysis reports the
+same pair of requirements (LM001 and LM009) as conflicting. This is a defect in the requirements, not in the code;
+its handling is described in Chapters~\ref{ch:feedback} and~\ref{ch:findings}.

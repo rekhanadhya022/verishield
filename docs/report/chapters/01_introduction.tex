@@ -1,0 +1,123 @@
+\chapter{Introduction}
+\label{ch:intro}
+
+\section{Background}
+Modern aircraft, both manned aircraft and unmanned aerial vehicles (UAVs), depend on software for almost every
+function that keeps them in the air:
+attitude control, navigation, engine and actuator management, mode logic, fault handling and communication.
+The amount of this software grows with every generation of aircraft, and so does the number of ways in which it
+can fail. Unlike a mechanical part, a software defect does not wear out gradually; it is present from the first
+flight and shows itself only when a particular combination of inputs occurs. A single wrong limit, a swapped
+comparison operator or a missing condition can therefore stay hidden through extensive ground testing and then
+cause the loss of a vehicle in flight.
+
+Certification agencies such as CEMILAC are responsible for deciding whether an airborne system is safe to fly.
+For software, this decision rests on evidence. The certifying engineer needs to know that the requirements are
+complete and unambiguous, that the code implements exactly those requirements, and that the system stays inside
+its safe envelope during operation even if a defect has escaped verification. International guidance such as
+RTCA DO-178C organises this evidence around requirements: every high-level requirement must be traced to
+low-level requirements, to code and to tests, and the strength of the required evidence depends on how severe
+the consequence of a failure would be.
+
+In current practice much of this work is done by hand. Requirements are written in natural language in a
+Software Requirements Specification (SRS); reviewers read them for ambiguity; test engineers write test cases
+from them; and when a problem appears in a flight log, engineers trace it back to code manually. Each of these
+steps is slow, and each depends on the judgement of individual experts. Formal methods promise to make some of
+these steps precise and automatic, but they are often seen as too specialised for everyday certification work.
+
+\section{Motivation}
+Over the last decade, NASA has released several open-source tools that bring formal methods closer to practical
+use in aerospace software:
+\begin{itemize}
+  \item \textbf{FRET} (Formal Requirements Elicitation Tool) lets engineers write requirements in a restricted,
+        readable English called FRETish and translates each sentence into precise temporal logic.
+  \item \textbf{Copilot} is a language for writing runtime monitors. From a temporal specification it generates
+        C99 code that runs in constant time and constant memory, which makes it suitable for hard real-time
+        flight software.
+  \item \textbf{Ogma} connects the two: it reads requirements exported by FRET and generates Copilot monitors
+        and the code needed to run them inside flight-software frameworks.
+\end{itemize}
+Together these tools could form the basis of a runtime assurance capability: formal requirements, monitors that
+check them in flight, and a mechanism that reacts when a requirement is violated. However, each tool solves only
+one part of the problem, and the hand-offs between them are manual. More importantly, several steps that a
+certification agency needs are not covered by any of them.
+
+Our earlier internship project, \emph{SpecTacular AI}, showed that offline AI techniques can help engineers work
+with SRS documents by generating test cases from natural-language requirements. VeriShield takes the next step:
+from requirements text to formal requirements, from formal requirements to executable monitors, and from
+monitors to active protection and evidence for engineers.
+
+\section{Problem Statement}
+The three NASA tools leave the following gaps:
+\begin{enumerate}
+  \item \textbf{Manual hand-offs.} The tools are used one after another by hand. There is no single pipeline from
+        requirements to running monitors.
+  \item \textbf{Structured input only.} FRET requires requirements to be written in FRETish. Existing SRS
+        documents are written in plain English and must be rewritten manually.
+  \item \textbf{No requirement--code check.} Nothing checks whether the implementation actually satisfies the
+        formalised requirements before monitors are generated.
+  \item \textbf{Monitors only report.} Copilot monitors call a handler function when a property is violated, but
+        they do not override the unsafe output. Protection must be added by the user.
+  \item \textbf{No trace to the cause.} A monitor violation is not linked back to the requirement and the line of
+        code that caused it, and no correction or regression test is proposed.
+\end{enumerate}
+In addition, the intended users at a certification agency often work on secured, air-gapped Windows
+workstations, where cloud AI services cannot be used and Linux-only tool installations are difficult.
+
+\section{Objectives}
+The objectives of this project were:
+\begin{enumerate}
+  \item To convert plain-English SRS statements into FRETish offline with a local LLM, and to validate every
+        output with NASA FRET before an engineer sees it.
+  \item To run FRET, Ogma and Copilot as one automated pipeline natively on Windows.
+  \item To check the target C code against the formalised requirements before deployment.
+  \item To extend the Copilot monitors into an active Shield that blocks a violating output and applies a fallback
+        value in the same control step.
+  \item To trace each violation to its requirement and code location, and to propose a fix and a regression test
+        that an engineer approves before use.
+  \item To provide an offline dashboard for the whole workflow, with an audit log of every decision.
+  \item To evaluate every stage with seeded faults and report only measured results.
+\end{enumerate}
+
+\section{Scope}
+\textbf{Target domain: all kinds of aircraft.} VeriShield is designed for the flight software of all kinds of
+aircraft --- fixed-wing and rotary-wing, manned and unmanned (UAVs), civil and military --- and for any rule-based
+control software whose requirements can be written in the form ``when X, the system shall Y''. It is not limited to
+drones; the examples used in this report were chosen because NASA publishes their requirements.
+
+\textbf{In scope.} Requirements from the example projects shipped with NASA FRET; a target C controller written
+from those requirements; Copilot monitors generated by Ogma; a local LLM; seeded faults; a local web dashboard;
+one Windows 11 workstation.
+
+\textbf{Out of scope.} Real aircraft or UAV hardware and flight tests; deployment of monitors inside NASA cFS, ROS or F'
+runtimes; formal certification of VeriShield itself; requirements that use probabilistic or real-time clock
+semantics beyond discrete steps.
+
+\section{Contributions}
+The main contributions of this work are:
+\begin{enumerate}
+  \item An integrated, offline pipeline that joins FRET, Ogma and Copilot and runs natively on Windows, including
+        a method to run FRET's original formaliser without its graphical application.
+  \item An SRS$\rightarrow$FRETish converter based on a 7-billion-parameter local LLM, with grammar checking,
+        validation by FRET, feedback-driven retries and a meaning-preserving repair rule, evaluated against
+        FRET's own hand-written requirements.
+  \item A requirement--code check based on an independent past-time temporal logic evaluator, with random and
+        simultaneous-edge input traces and mutation-based evaluation.
+  \item An active Shield with automatically derived fallback actions, priority enforcement through additional
+        Copilot ``guard'' monitors, and a correction of the \emph{since} operator in Ogma-generated specifications.
+  \item A feedback loop that combines spectrum-based fault localisation with requirement-aware ranking, trace
+        minimisation, LLM-based and template-based repair, strict validation, and a conflict test that prevents a
+        requirement from being weakened to match faulty code.
+  \item A measured evaluation of all stages, and three findings relevant to certification practice.
+\end{enumerate}
+
+\section{Organisation of the Report}
+Chapter~\ref{ch:background} introduces temporal logic, runtime verification and the NASA tools.
+Chapter~\ref{ch:requirements} lists the requirements for VeriShield itself, and
+Chapter~\ref{ch:architecture} describes its architecture. Chapter~\ref{ch:environment} explains how the tool
+chain was made to run natively on Windows. Chapters~\ref{ch:srs2fret} to~\ref{ch:dashboard} describe each module
+in detail: the SRS$\rightarrow$FRETish converter, the FRET formaliser bridge, the requirement--code check, fault
+seeding, the Shield, the feedback loop and the dashboard. Chapter~\ref{ch:testing} describes the automated test
+suite. Chapter~\ref{ch:results} reports the measured results, Chapter~\ref{ch:findings} discusses the main
+findings, and Chapter~\ref{ch:limitations} states the limitations. Chapter~\ref{ch:conclusion} concludes. The
+appendices contain the demonstration procedure, command reference and selected generated artefacts.

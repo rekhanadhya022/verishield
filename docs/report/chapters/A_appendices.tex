@@ -1,0 +1,147 @@
+\chapter{Demonstration Procedure}
+\label{app:demo}
+
+This appendix gives the procedure used to demonstrate VeriShield. It takes about ten minutes.
+
+\section*{Preparation}
+\begin{enumerate}
+  \item Start the Ollama application, so that the local LLM is available.
+  \item Open PowerShell in the project folder and run:
+\begin{lstlisting}
+powershell -ExecutionPolicy Bypass -File run_demo.ps1
+\end{lstlisting}
+        The script checks Ollama, builds the monitors and the Shield, opens the browser at
+        \code{http://localhost:8501} and starts the dashboard. The PowerShell window must stay open.
+\end{enumerate}
+
+\section*{Steps}
+\begin{enumerate}
+  \item \textbf{Overview.} Show the six pipeline stages and the status of the tools. Point out that everything runs
+        offline on this workstation.
+  \item \textbf{Requirements.} Choose ``FRET example'', project \code{Liquid\_mixer}, and load it. Convert the
+        requirements (about one minute). In the Review tab, show for one requirement the FRETish line, the formula from
+        NASA FRET and FRET's reference requirement. Accept one requirement to show that nothing is used without
+        approval.
+  \item \textbf{Code check.} Run the check. Show that 12 requirements and 8{,}105 steps were checked, open LM-001 and
+        use the signal grid to show that start and emergency are pressed at the same step.
+  \item \textbf{Monitors \& Shield.} Show the fallback table, build the monitors and Shield, and open the generated
+        Copilot monitor. Show the evaluation: violations blocked, monitor agreement and time per step.
+  \item \textbf{Feedback.} Select requirement LM-011, upload \code{demo/lm\_fault\_LM011.c} (a controller with a seeded
+        fault) and click Analyse (about one minute). Show the faulty line ranked first, the two-step regression test
+        and the proposed code change. Approve it to show the decision and backup.
+  \item \textbf{Evaluation.} Show the measured results of the converter and of fault seeding.
+  \item \textbf{Audit log.} Show that every action of the demonstration was recorded with its time.
+\end{enumerate}
+
+% =====================================================================
+\chapter{Command Reference}
+\label{app:commands}
+All commands are run from the project folder in PowerShell, with the virtual environment active.
+\begin{lstlisting}[caption={VeriShield commands.}]
+python -m pytest tests -q                                  # all 83 tests
+streamlit run dashboard/app.py                             # dashboard
+
+python -m srs2fret.evaluate                                # SRS -> FRETish, 61 requirements
+python -m srs2fret.evaluate --rescore eval/results/srs2fret_X.json
+python -m reqcode.tracecheck targets/liquid_mixer          # requirement-code check
+python -m reqcode.mutate targets/liquid_mixer              # fault seeding
+python -m shield.build targets/liquid_mixer                # Ogma -> Copilot -> Shield
+python -m shield.evaluate targets/liquid_mixer             # Shield evaluation
+python -m feedback.propose targets/liquid_mixer LM-011 --source demo/lm_fault_LM011.c
+python -m feedback.eval_localize targets/liquid_mixer      # localisation accuracy
+python -m feedback.eval_fix targets/liquid_mixer           # fix evaluation
+\end{lstlisting}
+
+\section*{Result files}
+\begin{table}[h]
+\centering
+\caption{Result files in \code{eval/results/}.}
+\begin{tabularx}{\textwidth}{l L}
+\toprule
+\textbf{File prefix} & \textbf{Content}\\
+\midrule
+\code{srs2fret\_} & SRS$\rightarrow$FRETish summary and every row with all attempts\\
+\code{reqcode\_} & Requirement--code check: mismatches with traces\\
+\code{mutation\_} & Every mutant with its change, status and new violations\\
+\code{shield\_} & Shield results per program version, agreement, latency, fallback table\\
+\code{localize\_} & Rank of the faulty line for every killed mutant\\
+\code{fix\_} & Fix result for every killed mutant\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\chapter{Generated Artefacts}
+\label{app:artefacts}
+
+\section{Past-Time Formulas of the Liquid Mixer Requirements}
+The following formulas were produced by NASA FRET's formaliser through VeriShield's wrapper. They are identical to
+the formulas stored in FRET's own export.
+\begin{lstlisting}[caption={FRET past-time formulas (Liquid Mixer).}]
+LM-001 (H ((start_button & (Z (! start_button))) -> ((! liquid_level_1) -> valve_0)))
+LM-002 (H ((liquid_level_1 & (Z (! liquid_level_1))) -> (! valve_0)))
+LM-003 (H ((H (! liquid_level_1)) | (((! emergency_button) S ((! emergency_button)
+         & (liquid_level_1 & (Z (! liquid_level_1))))) -> ((! liquid_level_2) -> valve_1))))
+LM-004 (H ((liquid_level_2 & (Z (! liquid_level_2))) -> (! valve_1)))
+LM-005 (H ((liquid_level_2 & (Z (! liquid_level_2))) -> timer_60sec_start))
+LM-006 (H ((H (! liquid_level_2)) | (((! (timer_60sec_expire | emergency_button)) S
+         ((! (timer_60sec_expire | emergency_button)) & (liquid_level_2
+         & (Z (! liquid_level_2))))) -> stirring_motor)))
+LM-007 (H ((timer_60sec_expire & (Z (! timer_60sec_expire))) -> timer_120sec_start))
+LM-008 (H ((H (! timer_60sec_expire)) | (((! (timer_120sec_expire | emergency_button)) S
+         ((! (timer_120sec_expire | emergency_button)) & (timer_60sec_expire
+         & (Z (! timer_60sec_expire))))) -> valve_2)))
+LM-009 (H ((emergency_button & (Z (! emergency_button))) -> (! valve_0)))
+LM-010 (H ((emergency_button & (Z (! emergency_button))) -> (! valve_1)))
+LM-011 (H ((emergency_button & (Z (! emergency_button))) -> (! valve_2)))
+LM-012 (H ((emergency_button & (Z (! emergency_button))) -> (! stirring_motor)))
+\end{lstlisting}
+
+\section{Ogma-Generated Copilot Specification (Extract)}
+For requirement LM-009 and its priority guard, Ogma generated the following stream definitions and triggers.
+\code{notPreviousNot} is Ogma's translation of FRET's \code{Z} operator.
+\begin{lstlisting}[language=Haskell,caption={Extract of \code{Copilot.hs} generated by Ogma.}]
+emergency_button :: Stream (Bool)
+emergency_button = extern "emergency_button" Nothing
+
+valve_0 :: Stream (Bool)
+valve_0 = extern "valve_0" Nothing
+
+propLM_009 = ((emergency_button && (notPreviousNot (not emergency_button)))
+              ==> (not valve_0))
+propLM_009_G = (not (emergency_button && (notPreviousNot (not emergency_button))))
+
+spec = do
+  ...
+  trigger "handlerLM_009" (not propLM_009) []
+  trigger "handlerLM_009_G" (not propLM_009_G) []
+\end{lstlisting}
+
+\section{Example Proposal}
+For the seeded fault in \code{demo/lm\_fault\_LM011.c}, the feedback loop produced the following code change. The
+LLM's three attempts were rejected by validation; the change was produced by template repair and restores the
+original line.
+\begin{lstlisting}[caption={Proposed code change (unified diff).}]
+--- lm.c (current)
++++ lm.c (proposed)
+@@ -54,7 +54,7 @@
+     if (t60_rise && !(in->timer_120sec_expire || in->emergency_button)) {
+         drain = true;                                        /* LM-008 */
+     }
+-    if (in->timer_120sec_expire) {
++    if (in->timer_120sec_expire || in->emergency_button) {
+         drain = false;                                       /* LM-008 stop, LM-011 */
+     }
+\end{lstlisting}
+
+% =====================================================================
+\chapter{Source Code Availability}
+\label{app:source}
+The complete VeriShield project is published at
+\begin{center}
+\url{https://github.com/rekhanadhya022/verishield.git}
+\end{center}
+The repository contains the source of all modules, the target program, the test suite, the evaluation scripts, the
+build script for Ogma and Copilot, the demonstration files and this report. The NASA tools themselves are not
+included; their repositories and pinned commits are listed in \code{tools/VERSIONS.md}, and the setup is described in
+\code{README.md} and in Chapter~\ref{ch:environment}.

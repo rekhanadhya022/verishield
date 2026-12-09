@@ -1,0 +1,30 @@
+[
+  {
+    "id": "REQ-002",
+    "srs": "The horizontal speed of the aircraft shall always stay below 15 metres per second.",
+    "fretish": "aircraft shall always satisfy speed_mps < 15",
+    "component": "aircraft",
+    "pt": "(H (speed_mps < 15))",
+    "edited_by_engineer": false,
+    "accepted_at": "2026-12-09T07:49:21"
+  },
+  {
+    "id": "REQ-001",
+    "srs": "The altitude of the aircraft shall never exceed 120 metres.",
+    "fretish": "aircraft shall always satisfy altitude <= 120",
+    "component": "aircraft",
+    "pt": "(H (altitude <= 120))",
+    "edited_by_engineer": false,
+    "accepted_at": "2026-12-09T07:49:26"
+  },
+  {
+    "id": "LM-001",
+    "srs": "While not liquid level 1 is reached, when start button is pressed the liquid mixer components shall open valve 0",
+    "fretish": "when start_button liquid_mixer shall immediately satisfy if (! liquid_level_1 & ! emergency_button) then valve_0",
+    "component": "liquid_mixer",
+    "pt": "(H ((start_button & (Z (! start_button))) -> (((! liquid_level_1) & (! emergency_button)) -> valve_0)))",
+    "edited_by_engineer": false,
+    "accepted_at": "2026-12-09T08:18:55",
+    "source": "feedback requirement fix"
+  }
+]

@@ -1,0 +1,3239 @@
+% =====================================================================
+%  VeriShield - Internship Project Report (CEMILAC)
+%  Compile with pdfLaTeX (Overleaf: upload the whole docs/report folder)
+% =====================================================================
+\documentclass[12pt,a4paper]{report}
+
+% ---------------- Packages ----------------
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{setspace}
+\usepackage{amsmath,amssymb}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+
+% ---------------- Edit these ----------------
+\newcommand{\ProjTitle}{VeriShield}
+\newcommand{\ProjSubtitle}{An Offline Requirements-to-Runtime Assurance Loop Integrating NASA FRET, Copilot and Ogma with a Local LLM}
+\newcommand{\StudentA}{Rekha Shree N}
+\newcommand{\StudentB}{Pavani N R}
+\newcommand{\GuideName}{Shri Yogesh Kumar, Sc.\,`B'}
+\newcommand{\GuideUnit}{RCMA (Software), CEMILAC}
+\newcommand{\ApproverName}{Smt.\ N A Anuradha, Sc.\,`G'}
+\newcommand{\ApproverRole}{Director Systems, CEMILAC}
+\newcommand{\College}{MVJ College of Engineering}
+\newcommand{\StartDate}{DD Month 2026}
+\newcommand{\EndDate}{DD Month 2027}
+\newcommand{\SubmitDate}{DD Month 2027}
+
+% ---------------- Style ----------------
+\onehalfspacing
+\setlength{\parskip}{5pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\ProjTitle}
+\fancyhead[R]{\small\leftmark}
+\fancyfoot[R]{Page | \thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[R]{Page | \thepage}\renewcommand{\headrulewidth}{0pt}}
+\titleformat{\chapter}[display]{\bfseries\LARGE}{\large Chapter \thechapter}{0.4em}{}
+\titlespacing*{\chapter}{0pt}{-20pt}{18pt}
+\captionsetup{font=small,labelfont=bf}
+
+\definecolor{codebg}{gray}{0.96}
+\lstset{basicstyle=\ttfamily\footnotesize, frame=single, breaklines=true, columns=fullflexible,
+        keywordstyle=\bfseries\color{blue!55!black}, commentstyle=\itshape\color{green!40!black},
+        stringstyle=\color{red!50!black}, backgroundcolor=\color{codebg}, numbersep=6pt,
+        showstringspaces=false, xleftmargin=4pt, xrightmargin=4pt}
+\lstdefinelanguage{FRETish}{morekeywords={shall,satisfy,when,whenever,upon,if,then,in,mode,always,never,
+  immediately,eventually,within,for,until,before,after,the,at,next,timepoint,only,while,unless}, sensitive=false}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{#1}}
+
+% Screenshot helper: shows figures/<file> if it exists, otherwise a placeholder box with instructions.
+\newcommand{\screenshot}[3]{%
+\begin{figure}[htbp]
+\centering
+\IfFileExists{figures/#1}{\includegraphics[width=\textwidth]{figures/#1}}{%
+\fbox{\parbox[c][5cm][c]{0.92\textwidth}{\centering\small\textbf{Screenshot placeholder}\\[4pt]
+Save the screenshot as \code{docs/report/figures/#1}\\[2pt] #2}}}
+\caption{#3}
+\label{fig:#1}
+\end{figure}}
+
+\begin{document}
+
+% =====================================================================
+% FRONT MATTER
+% =====================================================================
+\pagenumbering{roman}
+\begin{titlepage}
+\centering
+\IfFileExists{mvj_logo.png}{\includegraphics[width=0.42\textwidth]{mvj_logo.png}\\[0.6cm]}{}
+{\Large\bfseries \College}\\[1.6cm]
+{\Huge\bfseries \ProjTitle}\\[0.5cm]
+{\large \ProjSubtitle}\\[0.6cm]
+{\large Internship Project Report}\\[0.2cm]
+{\large Centre for Military Airworthiness and Certification (CEMILAC), DRDO}\\[2.0cm]
+\begin{tabularx}{\textwidth}{L L}
+\textbf{Prepared by} & \textbf{Reviewed by}\\
+\StudentA & \GuideName\\
+\StudentB & \GuideUnit\\[1.2cm]
+ & \textbf{Approved by}\\
+ & \ApproverName\\
+ & \ApproverRole\\
+\end{tabularx}
+\vfill
+\end{titlepage}
+
+\thispagestyle{empty}
+\begin{center}
+{\LARGE\bfseries \ProjTitle}\\[0.3cm]
+{\large \ProjSubtitle}\\[1.5cm]
+{\large\bfseries Submitted by:}\\[0.2cm]
+\StudentA\\ \StudentB\\[1cm]
+{\large\bfseries Internship Organization:}\\[0.2cm]
+CEMILAC (Centre for Military Airworthiness and Certification), DRDO, Bangalore\\[1cm]
+{\large\bfseries Guide:}\\[0.2cm]
+\GuideName, \GuideUnit\\[1cm]
+{\large\bfseries Internship Duration:}\\[0.2cm]
+\StartDate{} -- \EndDate\\[1cm]
+{\large\bfseries Date of Submission:}\\[0.2cm]
+\SubmitDate
+\end{center}
+\clearpage
+
+% ---------------------------------------------------------------------
+\chapter*{Declaration}
+\addcontentsline{toc}{chapter}{Declaration}
+We, \textbf{\StudentA} and \textbf{\StudentB}, students of \College, declare that the project report titled
+\textbf{``\ProjTitle: \ProjSubtitle''} is a record of original work carried out by us during our internship at
+RCMA (Software), CEMILAC, DRDO, Bangalore, under the guidance of \textbf{\GuideName}.
+
+All results reported in this document were measured by the software developed in this project and are stored
+as machine-readable result files. Where external tools, data or publications were used, they are acknowledged
+and cited. This work has not been submitted, in full or in part, for any other degree or diploma.
+
+\vspace{2cm}
+\noindent
+\begin{tabularx}{\textwidth}{L L}
+\rule{5cm}{0.4pt} & \rule{5cm}{0.4pt}\\
+\StudentA & \StudentB\\
+Date: & Date:\\
+\end{tabularx}
+
+% ---------------------------------------------------------------------
+\chapter*{Certificate}
+\addcontentsline{toc}{chapter}{Certificate}
+This is to certify that the project titled \textbf{``\ProjTitle: \ProjSubtitle''} was carried out by
+\textbf{\StudentA} and \textbf{\StudentB} at RCMA (Software), CEMILAC, DRDO, Bangalore, during the period
+\StartDate{} to \EndDate, under my supervision. The work described in this report was performed by the
+students and meets the objectives of the internship.
+
+\vspace{3cm}
+\noindent
+\begin{tabularx}{\textwidth}{L L}
+\rule{5.5cm}{0.4pt} & \rule{5.5cm}{0.4pt}\\
+\GuideName & \ApproverName\\
+\GuideUnit & \ApproverRole\\
+\end{tabularx}
+
+% ---------------------------------------------------------------------
+\chapter*{Acknowledgement}
+\addcontentsline{toc}{chapter}{Acknowledgement}
+The project titled \textbf{``\ProjTitle''} was carried out as part of an internship at
+\textbf{RCMA (Software), CEMILAC, DRDO}, Bangalore.
+
+We express our sincere gratitude to \textbf{\ApproverName, \ApproverRole}, for granting us the opportunity to
+pursue this internship and for providing an environment in which research-oriented work on airworthiness
+software could be carried out.
+
+We are deeply thankful to \textbf{\GuideName, \GuideUnit}, for his continuous supervision, guidance and expert
+feedback. His suggestion to continue our earlier work on SRS-based test case generation into the area of
+runtime assurance shaped the direction of this project.
+
+We also thank the open-source teams at NASA Ames Research Center and NASA Langley Research Center who develop
+and maintain FRET, Copilot and Ogma, without which this work would not have been possible, and the entire team
+at RCMA (Software), CEMILAC, for their support during this internship.
+
+% ---------------------------------------------------------------------
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+Airworthiness certification of aircraft flight software, for both manned aircraft and unmanned aerial vehicles
+(UAVs), requires evidence
+that the software implements its requirements before flight and stays within safe limits during operation.
+NASA has released three open-source tools that each address one part of this problem: \textbf{FRET} formalises
+requirements written in a structured English (FRETish) into temporal logic, \textbf{Copilot} generates
+hard real-time C monitors from temporal specifications, and \textbf{Ogma} generates monitoring applications from
+FRET's output. These tools are used in isolation with manual hand-offs. They require requirements to be
+written in FRETish by hand, they do not check the implementation against the requirements, the generated
+monitors only \emph{report} violations, and violations are not traced back to the faulty requirement or code.
+
+This project designed, built and evaluated \textbf{\ProjTitle}, an offline pipeline that joins the three NASA
+tools into one loop and adds four new components:
+(1) a local large language model (Qwen2.5-Coder-7B served by Ollama) that converts plain-English SRS
+statements into FRETish, where every output is validated by NASA FRET's own formaliser before an engineer sees
+it;
+(2) a requirement--code consistency check that runs the target C code on many input traces and evaluates
+FRET's past-time temporal formulas at every step;
+(3) an active \textbf{Shield}, built on Copilot C99 monitors generated by Ogma, that blocks a violating output in
+the same control step and applies a fallback value with a priority order;
+(4) a feedback loop that localises the faulty code line, minimises a regression test, proposes a code fix (by
+the local LLM or by template repair) or, for a true requirement conflict, a corrected requirement, and applies
+nothing without engineer approval.
+
+The complete system runs natively on Windows 11, without the Windows Subsystem for Linux, virtual machines,
+cloud services or an internet connection. On the 61 FRET case-study requirements that have plain-English text,
+83.6\% of the LLM outputs were accepted by NASA FRET and 23.0\% produced exactly the same temporal formula as
+FRET's hand-written requirement (81.8\% for the Liquid Mixer project). On a liquid-mixer controller with 38
+detected seeded faults, the Shield blocked every violation outside one requirement conflict (84.8\% of all
+violations), the Copilot monitors agreed with an independent checker on 99.99\% of 3.8 million step checks, and
+monitoring plus shielding took 170 nanoseconds per step on average. The feedback loop produced a validated code
+fix for 16 of the 24 detected faults that did not delete a statement, with regression tests of 1.3 steps on
+average.
+
+Beyond these measurements, the work produced three findings that matter for certification practice: a
+conflict between two requirements in NASA's own Liquid Mixer example, a semantic mismatch between Ogma's
+translation of the past-time \emph{since} operator and the definition in Copilot's library, and evidence that
+requirements which only say ``when X, do Y'' leave a large class of faults undetectable.
+
+\vspace{0.5cm}
+\noindent\textbf{Keywords:} runtime assurance, runtime verification, FRET, Copilot, Ogma, temporal logic,
+requirements formalisation, large language models, fault localisation, program repair, airworthiness.
+
+
+\tableofcontents
+\listoffigures
+\listoftables
+\chapter*{List of Abbreviations}
+\addcontentsline{toc}{chapter}{List of Abbreviations}
+\begin{longtable}{p{3cm} p{11cm}}
+\toprule
+\textbf{Abbreviation} & \textbf{Meaning}\\
+\midrule
+\endhead
+AST & Abstract Syntax Tree\\
+cFS & core Flight System (NASA flight software framework)\\
+CEMILAC & Centre for Military Airworthiness and Certification\\
+DO-178C & Software Considerations in Airborne Systems and Equipment Certification\\
+DRDO & Defence Research and Development Organisation\\
+FCS & FRET Component Specification (JSON export format read by Ogma)\\
+FRET & Formal Requirements Elicitation Tool (NASA)\\
+FRETish & The structured natural language used by FRET\\
+FTP & First Time Point (past-time logic helper)\\
+GHC & Glasgow Haskell Compiler\\
+GUI & Graphical User Interface\\
+LLM & Large Language Model\\
+LTL & Linear Temporal Logic\\
+MSYS2 & Software distribution and build platform for Windows\\
+MTL & Metric Temporal Logic\\
+NFR & Non-Functional Requirement\\
+FR & Functional Requirement\\
+pt / ptLTL & Past-time (Linear) Temporal Logic\\
+ROS & Robot Operating System\\
+RTA & Runtime Assurance\\
+RV & Runtime Verification\\
+SAC & Smart App Control (Windows 11 security feature)\\
+SBFL & Spectrum-Based Fault Localisation\\
+SMV & Symbolic Model Verifier (NuSMV formula syntax)\\
+SRS & Software Requirements Specification\\
+UAV & Unmanned Aerial Vehicle\\
+UI & User Interface\\
+WSL & Windows Subsystem for Linux\\
+\bottomrule
+\end{longtable}
+
+\clearpage
+\pagenumbering{arabic}
+
+% =====================================================================
+% MAIN MATTER
+% =====================================================================
+\chapter{Introduction}
+\label{ch:intro}
+
+\section{Background}
+Modern aircraft, both manned aircraft and unmanned aerial vehicles (UAVs), depend on software for almost every
+function that keeps them in the air:
+attitude control, navigation, engine and actuator management, mode logic, fault handling and communication.
+The amount of this software grows with every generation of aircraft, and so does the number of ways in which it
+can fail. Unlike a mechanical part, a software defect does not wear out gradually; it is present from the first
+flight and shows itself only when a particular combination of inputs occurs. A single wrong limit, a swapped
+comparison operator or a missing condition can therefore stay hidden through extensive ground testing and then
+cause the loss of a vehicle in flight.
+
+Certification agencies such as CEMILAC are responsible for deciding whether an airborne system is safe to fly.
+For software, this decision rests on evidence. The certifying engineer needs to know that the requirements are
+complete and unambiguous, that the code implements exactly those requirements, and that the system stays inside
+its safe envelope during operation even if a defect has escaped verification. International guidance such as
+RTCA DO-178C organises this evidence around requirements: every high-level requirement must be traced to
+low-level requirements, to code and to tests, and the strength of the required evidence depends on how severe
+the consequence of a failure would be.
+
+In current practice much of this work is done by hand. Requirements are written in natural language in a
+Software Requirements Specification (SRS); reviewers read them for ambiguity; test engineers write test cases
+from them; and when a problem appears in a flight log, engineers trace it back to code manually. Each of these
+steps is slow, and each depends on the judgement of individual experts. Formal methods promise to make some of
+these steps precise and automatic, but they are often seen as too specialised for everyday certification work.
+
+\section{Motivation}
+Over the last decade, NASA has released several open-source tools that bring formal methods closer to practical
+use in aerospace software:
+\begin{itemize}
+  \item \textbf{FRET} (Formal Requirements Elicitation Tool) lets engineers write requirements in a restricted,
+        readable English called FRETish and translates each sentence into precise temporal logic.
+  \item \textbf{Copilot} is a language for writing runtime monitors. From a temporal specification it generates
+        C99 code that runs in constant time and constant memory, which makes it suitable for hard real-time
+        flight software.
+  \item \textbf{Ogma} connects the two: it reads requirements exported by FRET and generates Copilot monitors
+        and the code needed to run them inside flight-software frameworks.
+\end{itemize}
+Together these tools could form the basis of a runtime assurance capability: formal requirements, monitors that
+check them in flight, and a mechanism that reacts when a requirement is violated. However, each tool solves only
+one part of the problem, and the hand-offs between them are manual. More importantly, several steps that a
+certification agency needs are not covered by any of them.
+
+Our earlier internship project, \emph{SpecTacular AI}, showed that offline AI techniques can help engineers work
+with SRS documents by generating test cases from natural-language requirements. VeriShield takes the next step:
+from requirements text to formal requirements, from formal requirements to executable monitors, and from
+monitors to active protection and evidence for engineers.
+
+\section{Problem Statement}
+The three NASA tools leave the following gaps:
+\begin{enumerate}
+  \item \textbf{Manual hand-offs.} The tools are used one after another by hand. There is no single pipeline from
+        requirements to running monitors.
+  \item \textbf{Structured input only.} FRET requires requirements to be written in FRETish. Existing SRS
+        documents are written in plain English and must be rewritten manually.
+  \item \textbf{No requirement--code check.} Nothing checks whether the implementation actually satisfies the
+        formalised requirements before monitors are generated.
+  \item \textbf{Monitors only report.} Copilot monitors call a handler function when a property is violated, but
+        they do not override the unsafe output. Protection must be added by the user.
+  \item \textbf{No trace to the cause.} A monitor violation is not linked back to the requirement and the line of
+        code that caused it, and no correction or regression test is proposed.
+\end{enumerate}
+In addition, the intended users at a certification agency often work on secured, air-gapped Windows
+workstations, where cloud AI services cannot be used and Linux-only tool installations are difficult.
+
+\section{Objectives}
+The objectives of this project were:
+\begin{enumerate}
+  \item To convert plain-English SRS statements into FRETish offline with a local LLM, and to validate every
+        output with NASA FRET before an engineer sees it.
+  \item To run FRET, Ogma and Copilot as one automated pipeline natively on Windows.
+  \item To check the target C code against the formalised requirements before deployment.
+  \item To extend the Copilot monitors into an active Shield that blocks a violating output and applies a fallback
+        value in the same control step.
+  \item To trace each violation to its requirement and code location, and to propose a fix and a regression test
+        that an engineer approves before use.
+  \item To provide an offline dashboard for the whole workflow, with an audit log of every decision.
+  \item To evaluate every stage with seeded faults and report only measured results.
+\end{enumerate}
+
+\section{Scope}
+\textbf{Target domain: all kinds of aircraft.} VeriShield is designed for the flight software of all kinds of
+aircraft --- fixed-wing and rotary-wing, manned and unmanned (UAVs), civil and military --- and for any rule-based
+control software whose requirements can be written in the form ``when X, the system shall Y''. It is not limited to
+drones; the examples used in this report were chosen because NASA publishes their requirements.
+
+\textbf{In scope.} Requirements from the example projects shipped with NASA FRET; a target C controller written
+from those requirements; Copilot monitors generated by Ogma; a local LLM; seeded faults; a local web dashboard;
+one Windows 11 workstation.
+
+\textbf{Out of scope.} Real aircraft or UAV hardware and flight tests; deployment of monitors inside NASA cFS, ROS or F'
+runtimes; formal certification of VeriShield itself; requirements that use probabilistic or real-time clock
+semantics beyond discrete steps.
+
+\section{Contributions}
+The main contributions of this work are:
+\begin{enumerate}
+  \item An integrated, offline pipeline that joins FRET, Ogma and Copilot and runs natively on Windows, including
+        a method to run FRET's original formaliser without its graphical application.
+  \item An SRS$\rightarrow$FRETish converter based on a 7-billion-parameter local LLM, with grammar checking,
+        validation by FRET, feedback-driven retries and a meaning-preserving repair rule, evaluated against
+        FRET's own hand-written requirements.
+  \item A requirement--code check based on an independent past-time temporal logic evaluator, with random and
+        simultaneous-edge input traces and mutation-based evaluation.
+  \item An active Shield with automatically derived fallback actions, priority enforcement through additional
+        Copilot ``guard'' monitors, and a correction of the \emph{since} operator in Ogma-generated specifications.
+  \item A feedback loop that combines spectrum-based fault localisation with requirement-aware ranking, trace
+        minimisation, LLM-based and template-based repair, strict validation, and a conflict test that prevents a
+        requirement from being weakened to match faulty code.
+  \item A measured evaluation of all stages, and three findings relevant to certification practice.
+\end{enumerate}
+
+\section{Organisation of the Report}
+Chapter~\ref{ch:background} introduces temporal logic, runtime verification and the NASA tools.
+Chapter~\ref{ch:requirements} lists the requirements for VeriShield itself, and
+Chapter~\ref{ch:architecture} describes its architecture. Chapter~\ref{ch:environment} explains how the tool
+chain was made to run natively on Windows. Chapters~\ref{ch:srs2fret} to~\ref{ch:dashboard} describe each module
+in detail: the SRS$\rightarrow$FRETish converter, the FRET formaliser bridge, the requirement--code check, fault
+seeding, the Shield, the feedback loop and the dashboard. Chapter~\ref{ch:testing} describes the automated test
+suite. Chapter~\ref{ch:results} reports the measured results, Chapter~\ref{ch:findings} discusses the main
+findings, and Chapter~\ref{ch:limitations} states the limitations. Chapter~\ref{ch:conclusion} concludes. The
+appendices contain the demonstration procedure, command reference and selected generated artefacts.
+
+\chapter{Background and Literature Review}
+\label{ch:background}
+
+This chapter introduces the concepts and tools on which VeriShield is built: requirements in safety-critical
+software, temporal logic, runtime verification and runtime assurance, the three NASA tools, local language
+models, fault localisation, program repair and mutation testing.
+
+\section{Requirements in Safety-Critical Software}
+A requirement states what a system must do, not how it does it. In airborne software, requirements are
+organised in levels: system requirements are refined into high-level software requirements, and these into
+low-level requirements that a programmer can implement directly. DO-178C asks for bidirectional traceability
+between these levels, the code and the tests, so that every line of code exists for a reason and every
+requirement is verified.
+
+Natural-language requirements have well-known problems. Words such as ``when'', ``until'' and ``immediately'' can
+be read in more than one way; conditions are left implicit; and requirements state what must happen while
+forgetting to state what must \emph{not} happen. These problems are hard to detect by review alone. Formal
+requirements remove the ambiguity by giving each requirement one precise mathematical meaning, which can then be
+checked by tools.
+
+\section{Temporal Logic}
+Requirements of control software are about behaviour over time: ``after the emergency button is pressed, valve 0
+shall be closed'', ``the altitude shall never exceed 120 m'', ``the motor shall run until the timer expires''.
+Temporal logic is the standard formal language for such statements.
+
+\subsection{Discrete-time traces}
+VeriShield treats the system as a sequence of discrete steps (control cycles). A \emph{trace} is a finite
+sequence of states $s_0, s_1, \ldots, s_{n-1}$, where each state assigns a value to every input and output
+variable. A formula is evaluated at a step $i$ of the trace.
+
+\subsection{Past-time linear temporal logic}
+Future-time temporal logic (LTL) talks about what will happen; it cannot be decided at a step without seeing the
+future. Past-time temporal logic (ptLTL) talks only about the current and earlier steps, so its value at step $i$
+is known at step $i$. This makes it the natural logic for runtime monitors: a monitor can give a verdict at every
+step with bounded memory. Table~\ref{tab:ptltl} lists the past-time operators used by FRET and implemented in
+VeriShield.
+
+\begin{table}[h]
+\centering
+\caption{Past-time temporal operators (FRET / NuSMV syntax) and their meaning at step $i$.}
+\label{tab:ptltl}
+\begin{tabularx}{\textwidth}{l l L}
+\toprule
+\textbf{Operator} & \textbf{Name} & \textbf{True at step $i$ if \ldots}\\
+\midrule
+\code{Y p} & previous & $i>0$ and $p$ held at step $i-1$\\
+\code{Z p} & weak previous & $i=0$, or $p$ held at step $i-1$\\
+\code{H p} & historically & $p$ held at every step $j \le i$\\
+\code{O p} & once & $p$ held at some step $j \le i$\\
+\code{p S q} & since & $q$ held at some $j \le i$, and $p$ held at every $k$ with $j < k \le i$\\
+\code{p SI q} & since inclusive & as \code{S}, but $p$ also held at step $j$\\
+\code{p T q} & triggered & $\neg(\neg p \;\code{S}\; \neg q)$\\
+\code{H[a,b] p} & bounded historically & $p$ held at every step $j \in [i-b, i-a]$, $j \ge 0$\\
+\code{O[a,b] p} & bounded once & $p$ held at some step $j \in [i-b, i-a]$, $j \ge 0$\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+A common pattern is \code{Z (! x)}, which is true at the first step and otherwise means ``$x$ was false at the
+previous step''. Combined as \code{x \& Z(!x)}, it detects the step at which $x$ \emph{becomes} true (a rising
+edge). FRET uses this pattern to express ``when $x$'' triggers. Most safety requirements are invariants of the
+form \code{H($\varphi$)}: ``$\varphi$ has held at every step so far''.
+
+\section{Runtime Verification}
+Runtime verification (RV) checks, while a system runs, whether its observed behaviour satisfies a formal
+property. A \emph{monitor} receives the values of the relevant variables at each step, updates a small internal
+state, and reports a verdict. Compared with testing, RV observes the real execution with real inputs; compared
+with static verification, it does not need to analyse every possible execution. For flight software, monitors
+must run in bounded time and memory, so that they cannot themselves disturb the timing of the control loop.
+
+\section{Runtime Assurance and the Simplex Architecture}
+Runtime assurance (RTA) goes one step further than runtime verification: when the monitor detects that the
+system is about to leave its safe envelope, a simple and trusted component takes control and drives the system
+to a safe behaviour. This idea is known as the \emph{Simplex} architecture: a complex, high-performance
+controller is used normally, and a simple, verified safety controller takes over when necessary. The value of
+the approach is that only the monitor and the safety controller must be trusted; the complex controller may
+contain undetected defects. VeriShield's Shield follows this idea at the level of individual outputs: when a
+monitor for a requirement fires, the Shield replaces the controller's output with a fallback value that
+satisfies the requirement.
+
+\section{NASA FRET}
+FRET is developed at NASA Ames Research Center. Engineers write requirements in FRETish, whose general form is
+\begin{center}
+\code{[scope] [condition] component shall [timing] satisfy response}
+\end{center}
+\begin{itemize}
+  \item The \textbf{scope} limits when the requirement applies, for example \code{in flight mode}.
+  \item The \textbf{condition} states the trigger, for example \code{when emergency\_button} or
+        \code{whenever altitude > 100}.
+  \item The \textbf{component} names the system that must satisfy the requirement.
+  \item The \textbf{timing} states when the response must hold: \code{always}, \code{immediately},
+        \code{within 5 seconds}, \code{until stop}, \code{at the next timepoint}, and others.
+  \item The \textbf{response} is a boolean expression over the variables.
+\end{itemize}
+FRET parses each sentence with a grammar, shows its semantics in diagrams for review, and generates formulas in
+several logics, including past-time metric temporal logic. Its case studies include an autopilot finite state
+machine (FSM), a Liquid Mixer controller, the Lift-Plus-Cruise aircraft, and the Lockheed Martin cyber-physical
+challenges (LMCPS). These case studies are the requirement data used in this project.
+
+\section{Copilot}
+Copilot, developed at NASA Langley Research Center with Galois, is a stream-based runtime verification language
+embedded in Haskell. A Copilot program defines \emph{streams}: infinite sequences of values indexed by the step
+number. External streams (\code{extern}) are read from C variables; derived streams are computed from them.
+\emph{Triggers} name a C function to call whenever a boolean stream is true. The Copilot compiler generates a C99
+file with a \code{step()} function that, when called once per control cycle, updates all streams and calls the
+triggers whose guard holds. Because the size of every stream buffer is known at compile time, the generated code
+runs in constant time and constant memory, a property required for hard real-time systems.
+\begin{lstlisting}[language=Haskell,caption={A small Copilot specification.}]
+altitude :: Stream Double
+altitude = extern "altitude" Nothing
+
+spec :: Spec
+spec = trigger "handler_REQ_ALT_01" (altitude > 120) [arg altitude]
+\end{lstlisting}
+Copilot also provides libraries for past-time temporal logic (\code{Copilot.Library.PTLTL}) with functions such
+as \code{previous}, \code{alwaysBeen} and \code{since}.
+
+\section{NASA Ogma}
+Ogma, also from NASA, is a command-line tool that generates runtime monitoring applications. It reads
+requirement specifications in several formats, including FRET component specifications (FCS), translates their
+temporal formulas into Copilot, and fills templates that integrate the monitors into NASA cFS, ROS~2 or F'
+applications. Its \code{standalone} command produces only the Copilot specification, without any flight-software
+framework. For each requirement it produces a boolean stream \code{prop<Name>} and a trigger
+\code{handler<Name>} that fires when the property is false.
+
+\section{Large Language Models for Requirements}
+Large language models (LLMs) are neural networks trained on large text and code corpora. They can translate
+between natural language and structured languages, which makes them promising for converting SRS text into
+formal notations. Two concerns limit their direct use in certification: their output can be wrong in subtle ways,
+and cloud-hosted models cannot be used on air-gapped systems with sensitive data. VeriShield addresses the first
+concern by validating every output with a formal tool and requiring engineer approval, and the second by running
+a 7-billion-parameter model (Qwen2.5-Coder-7B) locally through Ollama.
+
+\section{Fault Localisation}
+When a test or a monitor shows that a program is wrong, the next question is \emph{where} the fault is.
+Spectrum-based fault localisation (SBFL) answers this with execution data: it runs the program on many inputs,
+records which statements each run executed, and ranks statements that are executed more often in failing runs
+than in passing runs. A widely used score is the Ochiai coefficient:
+\begin{equation}
+\mathrm{Ochiai}(s) = \frac{e_f(s)}{\sqrt{F \cdot \big(e_f(s) + e_p(s)\big)}}
+\end{equation}
+where $e_f(s)$ and $e_p(s)$ are the numbers of failing and passing runs that executed statement $s$, and $F$ is
+the total number of failing runs. SBFL is known to struggle with faults in statements that every run executes and
+with omission faults, where the faulty code is missing.
+
+\section{Automated Program Repair}
+Automated program repair tries to produce a patch that makes a failing program pass its tests. Two families exist:
+\emph{generate-and-validate} approaches apply candidate edits (for example, operator replacements) at suspicious
+locations and keep those that pass all tests; and \emph{learning-based} approaches, including LLMs, generate
+patches from the code and the failure description. A known risk of both is \emph{overfitting}: a patch that passes
+the available tests without fixing the real problem. VeriShield reduces this risk by validating each patch against
+all requirements on many traces, not only the failing test.
+
+\section{Mutation Testing}
+Mutation testing measures how good a set of checks is at finding faults. Small syntactic changes (mutants) are made
+to the program, for example replacing \code{\&\&} by \code{||}. A mutant is \emph{killed} if the checks detect it.
+Some mutants behave exactly like the original program (\emph{equivalent} mutants) and cannot be killed by any
+check. The ratio of killed mutants to non-equivalent mutants is a standard measure of fault-detection ability.
+VeriShield uses mutation testing both to evaluate its checks and as the source of seeded faults for the Shield and
+the feedback loop.
+
+\section{Previous Work: SpecTacular AI}
+In our earlier internship (July--August 2025) we built SpecTacular AI, an offline system that extracted
+requirements from SRS PDF documents, retrieved relevant context, generated test cases and produced a traceability
+matrix. That work stayed at the level of natural-language test descriptions. VeriShield moves to formal
+requirements whose meaning is precise, to monitors that execute, and to evidence that is measured rather than
+described.
+
+\section{Summary of the Gap}
+Table~\ref{tab:gap} summarises which capabilities each NASA tool provides and which ones VeriShield adds.
+\begin{table}[h]
+\centering
+\caption{Capabilities of the NASA tools and of VeriShield.}
+\label{tab:gap}
+\begin{tabularx}{\textwidth}{L c c c c}
+\toprule
+\textbf{Capability} & \textbf{FRET} & \textbf{Copilot} & \textbf{Ogma} & \textbf{VeriShield}\\
+\midrule
+Plain SRS text as input & -- & -- & -- & \checkmark\\
+Formal requirements & \checkmark & -- & -- & \checkmark\\
+Requirement--code check & -- & -- & -- & \checkmark\\
+Real-time C monitors & -- & \checkmark & \checkmark & \checkmark\\
+Active override (Shield) & -- & -- & -- & \checkmark\\
+Violation $\rightarrow$ requirement and code line & -- & -- & -- & \checkmark\\
+Fix and regression-test proposal & -- & -- & -- & \checkmark\\
+One automated, offline pipeline on Windows & -- & -- & -- & \checkmark\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\chapter{Requirements Analysis of VeriShield}
+\label{ch:requirements}
+
+Before designing the system, we analysed who would use it, in what environment, and what it must do. This
+chapter records the result of that analysis as requirements for VeriShield itself. Chapter~\ref{ch:results}
+returns to these requirements and states which were met.
+
+\section{Stakeholders and Users}
+\begin{itemize}
+  \item \textbf{Certification engineer (CEMILAC).} Reviews requirements and evidence, decides whether software is
+        acceptable, and must be able to see why a tool reached a conclusion.
+  \item \textbf{Software developer (design agency).} Receives reported mismatches and proposed fixes, and changes
+        the code.
+  \item \textbf{Requirements engineer.} Writes and maintains the SRS, and receives proposed requirement
+        corrections.
+  \item \textbf{System administrator.} Installs and maintains the tools on secured workstations without internet
+        access.
+\end{itemize}
+
+\section{Operating Environment and Constraints}
+\begin{enumerate}
+  \item The workstation is air-gapped after setup: no requirement, code or log may leave it, and no cloud service
+        may be used.
+  \item The workstation runs Windows 11. Installing a Linux environment (WSL or a virtual machine) may not be
+        allowed by local security policy.
+  \item The available hardware is a laptop-class machine (32 GB RAM, integrated GPU), so the language model must be
+        small enough to run locally.
+  \item The engineer must stay in control: tools may propose, but must not change requirements or code without
+        approval.
+\end{enumerate}
+
+\section{Use Cases}
+\begin{description}[style=nextline]
+  \item[UC-1 Formalise requirements.] The engineer loads SRS statements and variables, asks the system to convert
+        them to FRETish, reviews each result with its formal meaning, edits it if needed, and accepts or rejects it.
+  \item[UC-2 Check code against requirements.] The engineer selects a target program and runs the check. The
+        system reports every requirement that the program violates, with the failing input trace.
+  \item[UC-3 Build monitors and Shield.] The engineer reviews the fallback table and builds the monitored and
+        shielded program.
+  \item[UC-4 Analyse a violation.] The engineer selects a violated requirement. The system shows the ranked code
+        lines, a short regression test, and a validated fix or requirement correction. The engineer approves or
+        rejects it.
+  \item[UC-5 Review evidence.] The engineer reviews measured results and the audit log of all decisions.
+\end{description}
+
+\section{Functional Requirements}
+\begin{longtable}{p{1.5cm} p{12.5cm}}
+\caption{Functional requirements of VeriShield.}\label{tab:fr}\\
+\toprule
+\textbf{ID} & \textbf{Requirement}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Requirement}\\
+\midrule
+\endhead
+FR-01 & The system shall accept SRS input as typed text, a text file or a PDF file.\\
+FR-02 & The system shall split the input into individual requirement statements.\\
+FR-03 & The system shall generate one FRETish sentence per statement using a local LLM.\\
+FR-04 & The system shall reject FRETish that fails the grammar check, uses unknown variables, or is rejected by NASA
+        FRET, and shall retry at most three times with the error as feedback.\\
+FR-05 & The system shall show the FRET formula of each sentence and let the engineer accept, edit or reject it.\\
+FR-06 & The system shall run the target C code on random and simultaneous-edge input traces and report each
+        requirement violated, with trace and step.\\
+FR-07 & The system shall seed faults into the target code and measure how many are detected.\\
+FR-08 & The system shall generate Copilot C99 monitors from the requirements through NASA Ogma.\\
+FR-09 & The Shield shall block a violating output and apply the fallback value in the same step.\\
+FR-10 & When two fallbacks conflict, the Shield shall apply the higher-priority one.\\
+FR-11 & The system shall rank the code lines most likely to cause a violation.\\
+FR-12 & The system shall produce a minimised regression test that fails on the current code.\\
+FR-13 & The system shall propose a code fix and accept it only if it compiles, the regression test passes, and no
+        requirement gets new failures.\\
+FR-14 & The system shall propose a requirement correction only for a true requirement conflict.\\
+FR-15 & The system shall apply a fix only after engineer approval, keeping a backup and an audit record.\\
+FR-16 & The system shall provide a local dashboard for all steps and show measured results.\\
+\bottomrule
+\end{longtable}
+
+\section{Non-Functional Requirements}
+\begin{longtable}{p{1.5cm} p{12.5cm}}
+\caption{Non-functional requirements of VeriShield.}\label{tab:nfr}\\
+\toprule
+\textbf{ID} & \textbf{Requirement}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Requirement}\\
+\midrule
+\endhead
+NFR-01 & The system shall operate without an internet connection after setup.\\
+NFR-02 & No requirement, code or log data shall leave the workstation.\\
+NFR-03 & The system shall run natively on Windows 11, without WSL or virtual machines.\\
+NFR-04 & Monitor and Shield code shall run in constant time and memory per step.\\
+NFR-05 & The time of monitors and Shield per step shall be measured and reported.\\
+NFR-06 & Every LLM output shall be validated by a tool and approved by an engineer before use.\\
+NFR-07 & Results shall be reproducible: tool versions are pinned, random traces use fixed seeds, and results are
+         stored as JSON.\\
+NFR-08 & The system shall have automated tests for its components.\\
+\bottomrule
+\end{longtable}
+
+\section{Evaluation Targets from the Proposal}
+The internship proposal set four evaluation targets:
+\begin{enumerate}
+  \item measure the accuracy of SRS$\rightarrow$FRETish against FRET's hand-written examples;
+  \item detect at least 90\% of seeded requirement--code mismatches;
+  \item block at least 95\% of seeded violations with the Shield, and measure monitor latency;
+  \item measure how correctly violations are traced to requirement and code location.
+\end{enumerate}
+Chapter~\ref{ch:results} reports the measured value for each target, including the targets that were not fully
+met and the reasons.
+
+\chapter{System Architecture}
+\label{ch:architecture}
+
+This chapter describes the overall structure of VeriShield: its pipeline, its components and their interfaces,
+the flow of data between them, and the main design decisions.
+
+\section{Overview}
+VeriShield joins the three NASA tools into one loop and adds four components of its own. Figure~\ref{fig:arch}
+shows the pipeline. Plain SRS statements enter on the left; the local LLM drafts FRETish; NASA FRET formalises it;
+the formulas are used both to check the target code and, through Ogma and Copilot, to generate monitors that the
+Shield uses at run time. Violations found by the check or by the monitors go to the feedback loop, which proposes
+a fix or a requirement correction to the engineer. Approved changes re-enter the loop.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=1.0cm and 0.55cm,
+  box/.style={draw, rounded corners, align=center, minimum width=2.45cm, minimum height=1.15cm, font=\small},
+  new/.style={box, fill=blue!12}, nasa/.style={box, fill=white}, ext/.style={box, fill=gray!12},
+  arr/.style={-{Stealth}, thick}]
+\node[ext] (srs) {SRS text\\+ variables};
+\node[new, right=of srs] (llm) {Local LLM\\SRS$\rightarrow$FRETish};
+\node[nasa, right=of llm] (fret) {NASA FRET\\formaliser};
+\node[nasa, right=of fret] (ogma) {NASA Ogma\\$\rightarrow$ Copilot};
+\node[new, below=1.4cm of ogma] (shield) {Shield\\(Copilot C99)};
+\node[new, below=1.4cm of fret] (rc) {Req--code\\check};
+\node[new, below=1.4cm of llm] (fb) {Feedback\\fix + test};
+\node[ext, below=1.4cm of srs] (eng) {Engineer\\approval};
+\node[ext, below=1.2cm of rc] (code) {Target\\C code};
+\draw[arr] (srs) -- (llm);
+\draw[arr] (llm) -- node[above, font=\scriptsize]{FRETish} (fret);
+\draw[arr] (fret) -- node[above, font=\scriptsize]{pt formula} (ogma);
+\draw[arr] (ogma) -- node[right, font=\scriptsize]{monitors} (shield);
+\draw[arr] (fret) -- (rc);
+\draw[arr] (code) -- (rc);
+\draw[arr] (code) -| (shield);
+\draw[arr] (rc) -- node[above, font=\scriptsize]{violations} (fb);
+\draw[arr] (shield.west) to[bend left=12] (rc.east);
+\draw[arr] (fb) -- node[above, font=\scriptsize]{proposal} (eng);
+\draw[arr, dashed] (eng) to[bend right=25] node[left, font=\scriptsize]{approved} (srs);
+\end{tikzpicture}
+\caption{VeriShield pipeline. Blue: new components; white: NASA tools; grey: inputs and the engineer.}
+\label{fig:arch}
+\end{figure}
+
+\section{Components}
+Table~\ref{tab:components} lists the software components, their source folders and their main responsibility.
+\begin{table}[h]
+\centering
+\caption{VeriShield components.}
+\label{tab:components}
+\begin{tabularx}{\textwidth}{l l L}
+\toprule
+\textbf{Component} & \textbf{Folder} & \textbf{Responsibility}\\
+\midrule
+FRETish checker & \code{srs2fret/fretish.py} & Parse FRETish, check variables, compare requirements part by part\\
+LLM converter & \code{srs2fret/converter.py} & Prompt the local LLM, validate, retry, repair\\
+FRET bridge & \code{fretcore/}, \code{srs2fret/fret.py} & Run FRET's original formaliser on Node.js\\
+ptLTL evaluator & \code{reqcode/ptltl.py} & Evaluate FRET past-time formulas on traces\\
+Trace check & \code{reqcode/tracecheck.py} & Compile target, generate traces, report violations\\
+Mutation & \code{reqcode/mutate.py} & Seed faults and classify them\\
+Fallbacks & \code{shield/fallback.py} & Derive fallback actions from FRETish responses\\
+Shield build & \code{shield/build.py} & Ogma, Copilot, generated Shield code, compilation\\
+Localisation & \code{feedback/localize.py} & Coverage, slicing and ranking of code lines\\
+Proposals & \code{feedback/propose.py} & Regression test, fix, validation, conflict check\\
+Dashboard & \code{dashboard/app.py} & Local web interface and audit log\\
+Evaluation scripts & \code{*/evaluate.py}, \code{feedback/eval\_*.py} & Measured results as JSON\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Data Flow and Artefacts}
+Every stage reads and writes plain files, so that each intermediate result can be inspected and kept as
+evidence:
+\begin{enumerate}
+  \item \textbf{Requirement records}: requirement ID, plain text, FRETish, past-time formula, variables.
+  \item \textbf{FCS JSON}: the FRET component specification that Ogma reads (variables with types, requirements
+        with their per-step formulas).
+  \item \textbf{Copilot specification} (\code{Copilot.hs}) generated by Ogma, and the \textbf{C99 monitors}
+        (\code{monitor.c}, \code{monitor.h}) generated by Copilot.
+  \item \textbf{Shield code} (\code{shield.c}, \code{shield.h}) and \textbf{trace harnesses}, generated by
+        VeriShield.
+  \item \textbf{Proposals} (\code{data/proposals/*.json}): violation, ranking, regression test, attempts, fix and
+        the engineer's decision.
+  \item \textbf{Audit log} (\code{data/audit.jsonl}): one line per action with time and details.
+  \item \textbf{Evaluation results} (\code{eval/results/*.json}): every measured number in this report.
+\end{enumerate}
+
+\section{Runtime View of the Shield}
+At run time, the shielded program executes the following sequence in every control step:
+\begin{enumerate}
+  \item The controller computes its \emph{candidate} outputs from the current inputs.
+  \item The inputs and candidate outputs are copied into the variables that the Copilot monitors read.
+  \item The Copilot \code{step()} function updates all monitors and calls the handler of every requirement whose
+        per-step formula is false.
+  \item The Shield copies the candidate outputs and applies the fallback actions of the requirements that fired,
+        lowest priority first, so that higher-priority fallbacks are applied last.
+  \item The resulting \emph{released} outputs are sent to the actuators.
+\end{enumerate}
+Because Copilot's code and the Shield's code have no loops that depend on data, this sequence runs in constant
+time.
+
+\section{Design Decisions}
+\subsection{Use NASA's own code wherever possible}
+VeriShield does not re-implement FRET's semantics or Copilot's code generation. It runs FRET's original
+formaliser and Ogma's and Copilot's code generators unchanged. Where VeriShield needs its own implementation
+(for example, the ptLTL evaluator used for checking), it is validated against FRET's and Copilot's results.
+
+\subsection{Validate everything the LLM produces}
+The 7-billion-parameter model is useful but makes mistakes. Every output therefore passes three filters before an
+engineer sees it: a grammar check, a variable check and NASA FRET's formaliser. For code fixes, a proposal is valid
+only if it passes a full requirement check.
+
+\subsection{Independent checking}
+The requirement--code check uses VeriShield's own ptLTL evaluator, while the Shield uses Copilot's generated
+monitors. Because the two are implemented independently, comparing their verdicts step by step tests both. This
+comparison found a semantic error in the Ogma-to-Copilot translation (Chapter~\ref{ch:findings}).
+
+\subsection{The engineer decides}
+No requirement and no code is changed automatically. The dashboard records each decision with the time and a
+note; approving a code fix keeps a backup of the previous file.
+
+\section{Technology Stack}
+\begin{table}[h]
+\centering
+\caption{Technology stack.}
+\begin{tabularx}{\textwidth}{l L}
+\toprule
+\textbf{Layer} & \textbf{Technology}\\
+\midrule
+Requirements formalisation & NASA FRET (\code{FretSemantics.js}) on Node.js\\
+Monitor generation & NASA Ogma 1.17.0, Copilot 4.8.2, GHC 9.10.3\\
+Target and generated code & C99, compiled with clang\\
+Orchestration and analysis & Python 3.12\\
+Local LLM & Ollama, Qwen2.5-Coder-7B\\
+User interface & Streamlit (local web application)\\
+Testing & pytest\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Repository Structure}
+\begin{lstlisting}[caption={VeriShield folder structure.}]
+VeriShield/
+|-- srs2fret/      FRETish checker, LLM converter, FRET bridge, evaluation
+|-- fretcore/      Node.js wrapper around FRET's FretSemantics.js
+|-- reqcode/       ptLTL evaluator, trace check, mutation testing
+|-- shield/        fallbacks, Ogma/Copilot build, Shield generator, evaluation
+|-- feedback/      instrumentation, localisation, proposals, evaluation
+|-- targets/       code under test (liquid_mixer: controller + harness)
+|-- dashboard/     Streamlit engineer interface
+|-- tests/         83 automated tests
+|-- tools/         FRET, Copilot, Ogma checkouts (pinned) and build script
+|-- data/          accepted requirements, proposals, audit log (runtime)
+|-- eval/results/  measured results (JSON)
+|-- demo/          demonstration input (seeded fault)
+`-- docs/          idea, report
+\end{lstlisting}
+The project contains about 3{,}600 lines of Python, plus the target C code, generated C code and tests.
+
+\chapter{Development Environment on Windows}
+\label{ch:environment}
+
+The proposal assumed that FRET, Copilot and Ogma would be installed and run as documented. In practice, the
+three tools are developed mainly for Linux, and FRET's documentation recommends WSL on Windows. Because the
+intended users work on secured Windows workstations, we decided to make the complete tool chain run natively on
+Windows 11. This chapter records how this was achieved, including the problems met and their solutions, so that
+the setup can be repeated on another workstation.
+
+\section{Workstation}
+\begin{table}[h]
+\centering
+\caption{Development and evaluation workstation.}
+\begin{tabularx}{\textwidth}{l L}
+\toprule
+\textbf{Item} & \textbf{Specification}\\
+\midrule
+Operating system & Windows 11 Home (64-bit)\\
+Memory & 32 GB RAM\\
+Graphics & Intel Arc 140V (16 GB shared); the LLM ran on the CPU\\
+Disk & the full tool chain needs about 15 GB\\
+Network & used only for the one-time download of tools and the model\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Installed Software}
+\begin{table}[h]
+\centering
+\caption{Software versions used in this project.}
+\label{tab:versions}
+\begin{tabularx}{\textwidth}{l l L}
+\toprule
+\textbf{Software} & \textbf{Version} & \textbf{Purpose}\\
+\midrule
+Python & 3.12.10 & Orchestration, analysis, dashboard\\
+Node.js & 26.14.0 & Running FRET's formaliser\\
+Git & 2.56 & Cloning and pinning the NASA repositories\\
+Ollama & -- & Serving the local LLM\\
+Qwen2.5-Coder-7B & 4.7 GB model & SRS$\rightarrow$FRETish, fix proposals\\
+GHCup & 0.2.7.1 & Installing the Haskell tool chain\\
+GHC & 9.10.3 & Compiling Copilot and Ogma\\
+Cabal & 3.12.1.0 & Haskell package manager\\
+MSYS2 (clang64) & -- & Unix tools and C libraries for building on Windows\\
+clang & bundled with GHC & Compiling target, monitors and Shield\\
+NASA FRET & commit cf0f913 & Requirements formalisation\\
+Copilot & 4.8.2 (repository ec2c437) & Monitor generation\\
+NASA Ogma & 1.17.0 (commit 3d29d3b) & Copilot specification generation\\
+Streamlit & 1.68 & Dashboard\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Problems Met and Solutions}
+\subsection{Smart App Control blocked the Haskell installer}
+The first attempt to install GHCup failed with the message ``An Application Control policy has blocked this
+file''. Windows 11 \emph{Smart App Control} blocks executables that have no digital signature or no established
+reputation. This includes the GHCup installer, GHC, Ogma and every C program compiled locally. Python, Node.js,
+Git and Ollama were not affected because they are signed. Smart App Control was turned off; this cannot be
+reversed without resetting Windows, and Windows Defender antivirus remained active. On a CEMILAC workstation this
+decision belongs to the system administrator.
+
+\subsection{FRET supports Windows only through WSL}
+FRET's installation guide states that on Windows it should be used through WSL~2, and it requires Node.js between
+versions 16 and 20. Instead of installing the complete Electron application, we traced which files the formaliser
+actually needs. Starting from \code{FretSemantics.js}, the import graph contains 34 local files and only two npm
+packages: \code{antlr4} (version 4.8.0) and \code{product-iterable}. A small wrapper
+(Chapter~\ref{ch:fretcore}) loads these files with Babel and runs them on the installed Node.js 26. No WSL, no
+Electron and no graphical interface are needed.
+
+\subsection{Cabal could not run configure scripts}
+The first Ogma build stopped at the Haskell package \code{network}, whose build runs a Unix \code{./configure}
+script. On Windows this needs the \code{sh} shell from MSYS2. The GHCup installer normally writes the required
+settings into Cabal's configuration, but that step had not run because of the earlier Smart App Control failure.
+The settings were added explicitly:
+\begin{lstlisting}
+cabal user-config update -a "extra-include-dirs: C:\ghcup\msys64\clang64\include"
+    -a "extra-lib-dirs: C:\ghcup\msys64\clang64\lib"
+    -a "extra-prog-path: C:\ghcup\bin, C:\cabal\bin,
+        C:\ghcup\msys64\clang64\bin, C:\ghcup\msys64\usr\bin"
+\end{lstlisting}
+
+\subsection{Missing C library for Ogma}
+The second build stopped at \code{hexpat}, a Haskell binding to the \code{expat} XML library, which Ogma's
+documentation lists as a prerequisite. It was installed into the MSYS2 clang64 environment together with
+\code{bzip2} and \code{zlib}:
+\begin{lstlisting}
+pacman -S --needed mingw-w64-clang-x86_64-expat
+                   mingw-w64-clang-x86_64-bzip2 mingw-w64-clang-x86_64-zlib
+\end{lstlisting}
+The third build completed, producing \code{ogma.exe}, and the Copilot libraries were installed for use by
+\code{runghc}.
+
+\subsection{Character encoding}
+Files written by Windows PowerShell may start with an invisible byte-order mark (BOM). The C compiler rejected
+such a file, and Node.js rejected JSON input that started with it. The FRET wrapper and the source readers in
+VeriShield therefore remove a leading BOM.
+
+\section{Build Procedure}
+The complete setup, as recorded in the project's \code{README.md}, is:
+\begin{lstlisting}[caption={Setup commands (PowerShell).}]
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+ollama pull qwen2.5-coder:7b
+cd fretcore; npm install; cd ..
+# install GHC 9.10.3 and Cabal 3.12 with GHCup; MSYS2 packages expat, bzip2, zlib
+powershell -File tools\build_ogma.ps1
+\end{lstlisting}
+The script \code{tools/build\_ogma.ps1} updates the Cabal package index, writes the MSYS2 settings, installs the
+Copilot libraries and installs Ogma from the pinned local checkout. The pinned commits of the three NASA
+repositories are recorded in \code{tools/VERSIONS.md}.
+
+\section{Result}
+After setup, every part of VeriShield runs on the Windows workstation without WSL, without virtual machines and
+without an internet connection. This satisfies NFR-01 to NFR-03 and shows that the NASA tool chain can be deployed
+on the kind of workstation used for certification work.
+
+\chapter{Module 1: SRS to FRETish Conversion}
+\label{ch:srs2fret}
+
+The first stage of the pipeline converts a plain-English requirement into FRETish. This chapter describes the
+input data, the FRETish checker, the design of the prompt, the validation loop, the repair rule and the method used
+to evaluate the converter. The measured results are reported in Chapter~\ref{ch:results}.
+
+\section{Task Definition}
+The input to the converter is:
+\begin{itemize}
+  \item one requirement statement in plain English, as it would appear in an SRS;
+  \item the name of the component that must satisfy it;
+  \item the list of variables of that component, with their type (boolean, double) and role (input, output,
+        internal, mode), and an optional description.
+\end{itemize}
+The output is one FRETish sentence that uses only the given variables. Giving the variable list to the model is
+realistic: an SRS is normally accompanied by an interface or data dictionary, and FRET itself keeps a variable
+list for each project.
+
+Two examples from FRET's Liquid Mixer project illustrate the task:
+\begin{lstlisting}[language=FRETish]
+SRS : When emergency button is pressed occurs, the liquid mixer controller shall close valve 0.
+FRET: when emergency_button, the liquid_mixer shall immediately satisfy ! valve_0
+
+SRS : When liquid level 2 is reached happens, liquid mixer controller shall start stirring motor
+      until 60 second timer expires or emergency button is pressed.
+FRET: when liquid_level_2, the liquid_mixer shall until (timer_60sec_expire | emergency_button)
+      satisfy stirring_motor
+\end{lstlisting}
+The plain-English text is taken unchanged from FRET's data, including its grammatical errors (``is pressed
+occurs''). Real SRS documents contain similar errors, and the converter must cope with them.
+
+\section{Ground-Truth Data}
+FRET's case studies contain 198 requirements written in FRETish by FRET's authors. Some requirements also carry a
+\code{rationale} field with the requirement in plain English. These pairs (plain English, hand-written FRETish)
+are the ground truth. Table~\ref{tab:gt} shows how many pairs each project provides.
+\begin{table}[h]
+\centering
+\caption{Ground-truth pairs in FRET's case studies.}
+\label{tab:gt}
+\begin{tabular}{l l c c}
+\toprule
+\textbf{Project} & \textbf{Domain} & \textbf{FRETish requirements} & \textbf{With plain English}\\
+\midrule
+FSM & autopilot state machine & 13 & 12\\
+Liquid\_mixer & industrial mixing controller & 12 & 11\\
+LM\_requirements & Lockheed Martin challenges (LMCPS) & 97 & 38\\
+LPC, LPC\_mini & Lift-Plus-Cruise aircraft & 76 & 0\\
+\midrule
+\textbf{Total} & & \textbf{198} & \textbf{61}\\
+\bottomrule
+\end{tabular}
+\end{table}
+For each requirement, the variable list was taken from FRET's own project data, restricted to the variables of
+the requirement's component. For the LMCPS project this reduced the list from 414 variables to between 6 and 43,
+which keeps the prompt short. A check confirmed that every ground-truth FRETish requirement uses only variables from
+its list.
+
+\section{The FRETish Checker}
+\subsection{Purpose}
+The LLM can produce text that is not valid FRETish, or valid FRETish that uses variables that do not exist. Such
+output must be rejected quickly, with an error message precise enough for the LLM to correct it. VeriShield
+therefore has its own FRETish checker, written as a recursive-descent parser that follows FRET's ANTLR grammar
+(\code{Requirement.g4}).
+
+\subsection{Lexical analysis}
+The tokenizer reproduces the behaviour of FRET's ANTLR lexer. Words are read with the same character classes as
+FRET's \code{ID} rule; a whole word that matches a keyword (\code{shall}, \code{satisfy}, \code{when},
+\code{until}, \ldots) becomes a keyword token, otherwise an identifier. Time units such as \code{sec},
+\code{seconds}, \code{ms} variants and \code{ticks} are recognised by the same patterns as in the grammar.
+Operators are matched longest first, so that \code{<=>} is not read as \code{<=} followed by \code{>}.
+
+\subsection{Sentence structure}
+The parser reads the parts of a requirement in the order defined by the grammar:
+\begin{enumerate}
+  \item an optional \textbf{scope} (\code{in}, \code{during}, \code{only}, \code{except}, \code{while},
+        \code{after}, \code{before}, \code{unless in}, \code{when in}, \ldots);
+  \item an optional \textbf{condition}, which may join several qualified conditions with commas and
+        \code{and}/\code{or};
+  \item the \textbf{component} followed by \code{shall} (or \code{shall} followed by the component);
+  \item an optional \textbf{probability} clause;
+  \item an optional \textbf{timing} (\code{always}, \code{never}, \code{immediately}, \code{within N unit},
+        \code{until expr}, \code{at the next timepoint}, \ldots);
+  \item the keyword \code{satisfy} and the \textbf{response} expression.
+\end{enumerate}
+The words \code{when} and \code{if} can start either a scope (\code{when in flight mode}) or a condition
+(\code{when x > 3}). The parser decides by looking ahead for the keyword \code{in}, as the grammar does.
+
+\subsection{Expressions and types}
+Expressions are parsed with a precedence-climbing (Pratt) parser that reproduces the precedence implied by the
+order of alternatives in FRET's grammar: negation binds tightest, then \code{\&}, then \code{|} and \code{xor},
+then implication and equivalence. Comparisons and arithmetic are parsed below these levels.
+
+FRET's grammar separates boolean expressions from numeric expressions. A comparison such as
+\code{valve\_0 = false} is \emph{not} valid FRETish, because both sides of a comparison must be numeric
+expressions and \code{false} is a boolean literal. An early version of the checker accepted this form, and the
+first evaluation reported several LLM outputs as correct even though FRET rejects them. The checker was corrected
+to enforce the same typing as FRET: operands of comparisons and arithmetic must be numeric or variables, and
+operands of logical operators must be boolean or variables. When the error is a comparison with
+\code{true}/\code{false}, the message tells the LLM exactly what to write instead:
+\begin{lstlisting}
+Syntax error at character 71: 'true'/'false' cannot be compared;
+for a boolean variable write  x  or  !x  instead of  x = true / x = false
+\end{lstlisting}
+
+\subsection{Comparison of two requirements}
+To score the LLM, its output must be compared with FRET's hand-written requirement. Text comparison is too
+strict: \code{!valve\_1} and \code{! valve\_1}, or \code{(a \& b)} and \code{b \& a}, mean the same. The checker
+therefore builds a \emph{canonical form} from the parse tree: every sub-expression is fully parenthesised,
+operands of \code{\&} and \code{|} are sorted, double negation is removed, synonymous operators are unified
+(\code{->} and \code{=>}), and time units are normalised (\code{secs} $\rightarrow$ \code{seconds}). It also
+returns the five parts (scope, condition, component, timing, response) in canonical form, so that the evaluation
+can show which parts the LLM got right.
+
+\subsection{Validation of the checker}
+The checker was tested against all 198 FRETish requirements in FRET's case studies and accepts every one. A test
+in the test suite keeps this property. It also rejects a set of malformed sentences (missing \code{shall},
+missing response, broken expression, duration without unit, chained comparison, missing parenthesis, trailing
+text).
+
+\section{Prompt Design}
+The prompt sent to the local LLM has four parts:
+\begin{enumerate}
+  \item A \textbf{system message} with the FRETish template, the list of scopes, conditions and timings, the
+        expression syntax and five rules (output one line only; use the given component; use only listed
+        variables; do not invent numbers; use \code{always} for ``at all times'').
+  \item Three \textbf{hand-written UAV examples} that are not part of any evaluation set, for example
+        ``The altitude of the UAV shall never exceed 120 metres'' $\rightarrow$
+        \code{UAV shall always satisfy altitude <= 120}.
+  \item Five \textbf{examples from FRET's data}, chosen so that their timing words differ (\code{always},
+        \code{immediately}, \code{until}, \ldots) and taken only from \emph{other} projects than the requirement
+        being converted. This prevents the model from copying the answer.
+  \item The \textbf{requirement} itself, with its component and variable list.
+\end{enumerate}
+Two rules were added after the first evaluation showed systematic errors:
+\begin{itemize}
+  \item ``Boolean variables are used directly: write \code{valve} or \code{!valve}, never \code{valve = true}.''
+  \item ``Use \code{absReal(x)} for absolute value; do not write \code{abs}.'' FRET reserves the name \code{abs},
+        and the first prompt had suggested it.
+\end{itemize}
+
+\section{Validation and Retry Loop}
+Each LLM answer goes through the following loop (at most three attempts):
+\begin{enumerate}
+  \item \textbf{Clean} the answer: remove code fences, quotes and prefixes such as ``FRETish:'', and take the
+        first non-empty line.
+  \item \textbf{Check} it with the FRETish checker, including the variable list.
+  \item \textbf{Formalise} it with NASA FRET (Chapter~\ref{ch:fretcore}). FRET is the final authority: it also
+        rejects reserved names that the grammar alone allows.
+  \item If any step fails, add the answer and the error message to the conversation and ask again.
+\end{enumerate}
+The first evaluation showed that the model, at temperature 0, often repeated exactly the same wrong answer after
+receiving the error message, so the retries had no effect. The loop therefore raises the sampling temperature for
+each retry (0, then 0.4, then 0.7), so that later attempts can differ.
+
+\section{Meaning-Preserving Repair}
+The most frequent remaining error was a comparison of a boolean variable with a boolean literal
+(\code{valve\_0 = false}). For variables whose declared type is boolean, the following rewrites keep the meaning
+exactly:
+\begin{center}
+\begin{tabular}{l l}
+\toprule
+\textbf{LLM output} & \textbf{Rewritten}\\
+\midrule
+\code{x = true}, \code{x != false}, \code{true = x} & \code{x}\\
+\code{x = false}, \code{x != true}, \code{false = x} & \code{!x}\\
+\bottomrule
+\end{tabular}
+\end{center}
+The rewrite is applied only to boolean variables (never to numeric ones), only after a failed check, and the
+result must pass the full check and FRET again. Every use is recorded as a separate attempt, and the evaluation
+reports how many accepted outputs needed it (8.2\%).
+
+\section{Evaluation Method}
+The converter was evaluated on the 61 ground-truth pairs. For each pair it received the plain-English text,
+component and variables, and its output was compared with FRET's hand-written FRETish. Four measures were
+computed:
+\begin{description}
+  \item[Valid (NASA FRET).] The output is accepted by NASA FRET's formaliser and uses only known variables.
+  \item[Formula match.] NASA FRET produces the same past-time formula for the output as for the hand-written
+        requirement. Equal formulas imply equal meaning, so this is a \emph{lower bound} on correct meaning: two
+        requirements can mean the same thing and still have different formulas.
+  \item[Exact text match.] The canonical forms are equal.
+  \item[Part match.] Each of scope, condition, component, timing and response is equal.
+\end{description}
+Every attempt, every error message and the examples used are stored with the result, so each row can be inspected.
+
+\section{Use in the Dashboard}
+In the dashboard (Chapter~\ref{ch:dashboard}), the engineer loads requirements by typing them, uploading a text or
+PDF file (statements containing ``shall'' or ``must'' are extracted), or loading a FRET example project. After
+conversion, each requirement is shown with its FRETish, the FRET formula in past-time and future-time logic, the
+earlier LLM attempts and, for example projects, FRET's reference requirement. The engineer may edit the FRETish;
+the edited text is checked again before it can be accepted.
+
+\chapter{Module 2: NASA FRET Formaliser on Windows}
+\label{ch:fretcore}
+
+FRET is distributed as an Electron desktop application. VeriShield needs only one of its functions: turning a
+FRETish sentence into temporal logic formulas. This chapter describes how that function is run directly, without
+the desktop application, and how the result was validated.
+
+\section{Locating the Formaliser}
+FRET's command-line interface (\code{fretCLI.js}) has a \code{formalize} command. Its implementation is short: it
+calls the function \code{compile} from \code{app/parser/FretSemantics.js} and prints one of the formulas from the
+returned object. The object contains several formulas, among them:
+\begin{itemize}
+  \item \code{ptExpanded}: past-time metric temporal logic, used for monitoring;
+  \item \code{ftExpanded}: future-time logic over finite traces;
+  \item \code{ftInfAUExpanded}: future-time logic over infinite traces.
+\end{itemize}
+The import graph of \code{FretSemantics.js} was followed file by file. It consists of 34 source files inside FRET
+and two npm packages, \code{antlr4} (4.8.0) and \code{product-iterable} (3.0.1), plus the Node.js built-in
+\code{child\_process}.
+
+\section{The Wrapper}
+The wrapper \code{fretcore/formalize.js} has its own \code{package.json} with exactly these dependencies and the
+Babel compiler. It works as follows:
+\begin{enumerate}
+  \item It registers Babel so that FRET's ES-module source files are compiled to CommonJS when they are loaded.
+        Only files inside FRET's \code{app} folder are compiled; FRET's files are not changed on disk.
+  \item It redirects module resolution, so that FRET's \code{import} statements find the two npm packages in the
+        wrapper's own \code{node\_modules} folder.
+  \item It reads a JSON array of FRETish sentences from standard input, calls \code{compile} for each, and writes a
+        JSON array of results (\code{pt}, \code{ft}, \code{ftInf}, variables, or an error message).
+\end{enumerate}
+The Python module \code{srs2fret/fret.py} calls the wrapper as a subprocess. Many sentences are sent in one call,
+so the cost of starting Node.js (about 0.9 seconds) is paid once per batch.
+
+\section{Example}
+For the sentence from FRET's own documentation, the wrapper returns exactly the formula given there:
+\begin{lstlisting}
+input : sw shall within 500 ticks satisfy x
+ft    : ((F[0,500] x) | (F[0,499] LAST))
+pt    : (H ((H (! x)) -> (O[0,499] (Z FALSE))))
+\end{lstlisting}
+For the Liquid Mixer requirement LM-009:
+\begin{lstlisting}
+input : when emergency_button, the liquid_mixer shall immediately satisfy ! valve_0
+pt    : (H ((emergency_button & (Z (! emergency_button))) -> (! valve_0)))
+\end{lstlisting}
+The formula reads: at every step so far, if the emergency button is pressed now and was not pressed at the
+previous step (a rising edge), then valve 0 is closed.
+
+\section{Validation}
+Two checks confirm that the wrapper behaves like FRET:
+\begin{enumerate}
+  \item All 198 case-study requirements were formalised. 197 succeeded; the one failure (requirement NLG-006)
+        uses a variable named \code{T}, which FRET reserves because \code{T} is also a temporal operator. FRET's
+        own application rejects it in the same way.
+  \item For the Liquid Mixer project, FRET's export file stores the past-time formula that FRET computed for each
+        requirement. The wrapper reproduces every stored formula exactly. This is checked by an automated test.
+\end{enumerate}
+
+\section{Role in the Pipeline}
+The formaliser is used in four places:
+\begin{itemize}
+  \item as the final validation of every LLM output (Chapter~\ref{ch:srs2fret});
+  \item to compute the past-time formulas used by the requirement--code check (Chapter~\ref{ch:reqcode});
+  \item to compute the formulas that Ogma turns into Copilot monitors (Chapter~\ref{ch:shield});
+  \item to validate requirement corrections proposed by the feedback loop (Chapter~\ref{ch:feedback}).
+\end{itemize}
+
+\chapter{Module 3: Requirement--Code Consistency Check}
+\label{ch:reqcode}
+
+The second new component checks, before any monitor is deployed, whether the target code satisfies the
+formalised requirements. This chapter describes the target program, the method of checking by trace testing, the
+past-time logic evaluator, the generation of input traces and the report produced.
+
+\section{Choice of Method}
+The proposal described two possible methods: comparing conditions in the code with conditions in the formulas
+statically, and comparing behaviour by running the code. Static comparison works for simple threshold checks
+(\code{if (alt > 120)} against \code{alt <= 120}) but cannot handle requirements whose meaning depends on history
+(``until'', ``when \ldots becomes true''). VeriShield therefore uses \emph{trace testing}: the code is executed on
+many input sequences, its inputs and outputs are recorded at every step, and each requirement's past-time formula
+is evaluated on the recorded trace. A step at which the formula is false is a concrete, reproducible mismatch.
+
+\section{The Target Program}
+\subsection{Why a target had to be written}
+The NASA repositories contain requirements and small test programs, but no program that implements a set of FRET
+requirements. A target was therefore written for this project: \code{targets/liquid\_mixer}, a C controller that
+implements the 12 requirements of FRET's Liquid Mixer case study. Writing the target ourselves is a deviation from
+the proposal's plan to use only repository examples; it is stated here and in the limitations.
+
+\subsection{The Liquid Mixer requirements}
+The controller has six boolean inputs (start button, emergency button, two level sensors, two timer-expiry
+signals) and six boolean outputs (three valves, the stirring motor, two timer-start signals).
+Table~\ref{tab:lmreq} lists the requirements as written in FRET.
+
+\begin{longtable}{p{1.5cm} p{12.5cm}}
+\caption{FRET's Liquid Mixer requirements (FRETish, unchanged).}\label{tab:lmreq}\\
+\toprule
+\textbf{ID} & \textbf{FRETish}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{FRETish}\\
+\midrule
+\endhead
+LM-001 & \code{when start\_button liquid\_mixer shall immediately satisfy if ! liquid\_level\_1 then valve\_0}\\
+LM-002 & \code{when liquid\_level\_1 liquid\_mixer shall immediately satisfy ! valve\_0}\\
+LM-003 & \code{when liquid\_level\_1 the liquid\_mixer shall until emergency\_button satisfy if ! liquid\_level\_2 then valve\_1}\\
+LM-004 & \code{when liquid\_level\_2 the liquid\_mixer shall immediately satisfy !valve\_1}\\
+LM-005 & \code{when liquid\_level\_2 the liquid\_mixer shall immediately satisfy timer\_60sec\_start}\\
+LM-006 & \code{when liquid\_level\_2, the liquid\_mixer shall until (timer\_60sec\_expire | emergency\_button) satisfy stirring\_motor}\\
+LM-007 & \code{when timer\_60sec\_expire the liquid\_mixer shall immediately satisfy timer\_120sec\_start}\\
+LM-008 & \code{when timer\_60sec\_expire, the liquid\_mixer shall until (timer\_120sec\_expire | emergency\_button) satisfy valve\_2}\\
+LM-009 & \code{when emergency\_button, the liquid\_mixer shall immediately satisfy ! valve\_0}\\
+LM-010 & \code{when emergency\_button the liquid\_mixer shall immediately satisfy ! valve\_1}\\
+LM-011 & \code{when emergency\_button the liquid\_mixer shall immediately satisfy ! valve\_2}\\
+LM-012 & \code{when emergency\_button the liquid\_mixer shall immediately satisfy ! stirring\_motor}\\
+\bottomrule
+\end{longtable}
+
+\subsection{Implementation}
+In FRET, ``\code{when X}'' triggers at the step where $X$ \emph{becomes} true. The controller therefore stores the
+inputs of the previous step and computes rising edges. Requirements with ``until'' are implemented as latched
+states that are set by the trigger and cleared by the stop condition. An extract:
+\begin{lstlisting}[language=C,caption={Extract of the Liquid Mixer controller (\code{lm.c}).}]
+bool emergency_rise = in->emergency_button && !prev.emergency_button;
+bool t60_rise       = in->timer_60sec_expire && !prev.timer_60sec_expire;
+
+/* Valve 2: after 60 s timer expires, until 120 s timer expires or emergency. */
+if (t60_rise && !(in->timer_120sec_expire || in->emergency_button)) {
+    drain = true;                                        /* LM-008 */
+}
+if (in->timer_120sec_expire || in->emergency_button) {
+    drain = false;                                       /* LM-008 stop, LM-011 */
+}
+out->valve_2 = drain;
+prev = *in;
+\end{lstlisting}
+
+\subsection{Trace harness}
+A small harness (\code{harness.c}) reads input rows from standard input, calls the controller once per row and
+prints the inputs and outputs as comma-separated values. A line \code{\#reset} resets the controller, so that many
+traces can be run in one process. When compiled with \code{VS\_COVERAGE}, the harness also prints which source
+lines were executed in each trace (used in Chapter~\ref{ch:feedback}).
+
+\section{The Past-Time Logic Evaluator}
+\subsection{Purpose}
+FRET produces formulas but does not evaluate them on traces. VeriShield therefore includes its own evaluator
+(\code{reqcode/ptltl.py}) for FRET's past-time syntax, which follows FRET's NuSMV grammar. Being independent of
+Copilot, it is also used to cross-check the Copilot monitors (Chapter~\ref{ch:shield}).
+
+\subsection{Algorithm}
+A formula is parsed into a tree. The evaluator computes, bottom-up, the value of every sub-formula at every step of
+the trace, so each operator is evaluated in a single pass. The recurrences used for the unbounded operators are:
+\begin{align*}
+(\code{H}\,p)_i &= p_i \wedge (\code{H}\,p)_{i-1}, & (\code{H}\,p)_{-1} &= \text{true}\\
+(\code{O}\,p)_i &= p_i \vee (\code{O}\,p)_{i-1}, & (\code{O}\,p)_{-1} &= \text{false}\\
+(p\;\code{S}\;q)_i &= q_i \vee \big(p_i \wedge (p\;\code{S}\;q)_{i-1}\big), & (p\;\code{S}\;q)_{-1} &= \text{false}\\
+(p\;\code{SI}\;q)_i &= p_i \wedge \big(q_i \vee (p\;\code{SI}\;q)_{i-1}\big) & &
+\end{align*}
+\code{Y} and \code{Z} shift the sequence by one step with \emph{false} and \emph{true} at step 0. Bounded operators
+(\code{H[a,b]}, \code{O[a,b]}, \code{S[a,b]}) are evaluated over the window $[i-b, i-a]$ restricted to
+non-negative steps. \code{p T q} is evaluated as $\neg(\neg p\;\code{S}\;\neg q)$. Arithmetic, comparisons and
+functions such as \code{absReal} are supported. The first step at which a requirement's formula is false is
+reported as the violation.
+
+\subsection{Validation}
+The evaluator is tested on hand-computed traces for every operator, on FRET's ``within'' formula pattern and on the
+Liquid Mixer emergency requirement, and it parses every past-time formula that FRET produces for the 197 valid
+case-study requirements.
+
+\section{Input Traces}
+Two kinds of traces are generated, with fixed random seeds so that results are reproducible:
+\begin{description}
+  \item[Random traces.] 200 traces of 40 steps. Each input starts true with probability 0.2 and toggles with
+        probability 0.15 at each step, so that rising and falling edges occur regularly.
+  \item[Simultaneous-edge traces.] For every pair of inputs, a 5-step trace in which both inputs rise at the same
+        step, stay high, and fall; and for every single input, a trace with two separate pulses. With six inputs
+        this gives 15 + 6 = 21 traces.
+\end{description}
+The simultaneous-edge traces exist because random traces rarely make two particular inputs change at exactly the
+same step, while such coincidences are a common source of conflicts between requirements.
+
+\section{Running the Check}
+For a target, the check:
+\begin{enumerate}
+  \item compiles the controller and harness with clang;
+  \item formalises the target's requirements with NASA FRET;
+  \item runs all 221 traces in one process;
+  \item evaluates every requirement on every trace;
+  \item reports, per requirement, the number of failing traces and, for the first failure, the trace, the step,
+        the values at the failing step and the five steps before it.
+\end{enumerate}
+On the original controller, the whole check takes 3.6 seconds.
+
+\section{Result on the Original Controller}
+Eleven of the twelve requirements hold on all traces. Requirement LM-001 fails on 36 traces, always at a step where
+the start button and the emergency button become true at the same time. At such a step, LM-001 requires valve 0 to
+open (the tank is not yet at level 1) and LM-009 requires valve 0 to close. No output value satisfies both. The
+controller gives priority to the emergency, so LM-001 is violated. FRET's own realizability analysis reports the
+same pair of requirements (LM001 and LM009) as conflicting. This is a defect in the requirements, not in the code;
+its handling is described in Chapters~\ref{ch:feedback} and~\ref{ch:findings}.
+
+\chapter{Module 4: Fault Seeding}
+\label{ch:mutation}
+
+To measure how well VeriShield finds, blocks, locates and fixes faults, faults must be present whose location and
+nature are known. This chapter describes how such faults were created automatically by mutation, and how each
+faulty version is classified.
+
+\section{Mutation Operators}
+A mutant is a copy of the controller with exactly one small change. Five operators were implemented
+(\code{reqcode/mutate.py}). Comments, strings and preprocessor lines are excluded, so only executable code is
+changed.
+\begin{table}[h]
+\centering
+\caption{Mutation operators and the number of mutants each produced for the Liquid Mixer controller.}
+\label{tab:mutops}
+\begin{tabularx}{\textwidth}{l L c}
+\toprule
+\textbf{Operator} & \textbf{Change} & \textbf{Mutants}\\
+\midrule
+Logical operator & \code{\&\&} $\leftrightarrow$ \code{||} & 15\\
+Boolean constant & \code{true} $\leftrightarrow$ \code{false} & 12\\
+Negation removed & \code{!x} $\rightarrow$ \code{x} & 10\\
+Statement deleted & an assignment statement is commented out & 20\\
+Relational operator & \code{<}, \code{<=}, \code{>}, \code{>=}, \code{==}, \code{!=} replaced & 0\\
+\midrule
+\textbf{Total} & & \textbf{57}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+The Liquid Mixer controller uses only boolean signals, so it contains no relational operators and the relational
+operator produced no mutants. These operators model typical defects: a wrong logical connective, a wrong initial or
+assigned value, a forgotten negation, and a missing statement.
+
+\section{Classification}
+Each mutant is compiled and checked with the same 221 traces as the original controller. The set of failing
+(requirement, trace) pairs of the original is the baseline; the known LM-001 conflict is part of it. A mutant is
+classified as:
+\begin{description}
+  \item[Killed] it produces at least one failing (requirement, trace) pair that is not in the baseline: the check
+        found the fault;
+  \item[Survived] its outputs differ from the original on at least one trace, but no new requirement failure
+        appears: the behaviour changed, yet no requirement forbids the change;
+  \item[Equivalent] its outputs are identical to the original on every trace: no test based on these outputs can
+        distinguish it;
+  \item[Invalid] it does not compile.
+\end{description}
+The \textbf{detection rate} is killed / (killed + survived), the share of behaviour-changing faults that the check
+finds. Equivalent mutants are excluded because no method could detect them.
+
+\section{Use of the Mutants}
+The killed mutants are used three times in the evaluation:
+\begin{enumerate}
+  \item as the faulty programs for the Shield evaluation (Chapter~\ref{ch:shield});
+  \item as faults whose line is known, for the fault-localisation evaluation (Chapter~\ref{ch:feedback});
+  \item as faults to be repaired, for the fix evaluation (Chapter~\ref{ch:feedback}).
+\end{enumerate}
+The surviving mutants are analysed separately, because they show which behaviour the requirements do not
+constrain (Chapter~\ref{ch:findings}).
+
+\section{Performance}
+Running all 57 mutants (compilation, 221 traces each, evaluation of 12 requirements) takes about two minutes on the
+workstation. Batching all traces of one mutant into a single process, instead of one process per trace, reduced
+the time of one check from several minutes to about 3.6 seconds.
+
+\chapter{Module 5: Copilot Monitors and the Active Shield}
+\label{ch:shield}
+
+This chapter describes how VeriShield turns formal requirements into Copilot monitors through NASA Ogma, how the
+monitors are extended into an active Shield, and the two design problems that the evaluation revealed and that
+were corrected: fallback priority and the meaning of the \emph{since} operator.
+
+\section{From Requirements to Monitors}
+The build (\code{shield/build.py}) runs the following steps for a target:
+\begin{enumerate}
+  \item Formalise the target's requirements with NASA FRET and obtain their past-time formulas.
+  \item Derive the per-step monitor formula for each requirement (Section~\ref{sec:body}).
+  \item Write a FRET component specification (FCS) in JSON: the input and output variables with their types, and
+        the requirements with their monitor formulas.
+  \item Run \code{ogma standalone --input-format fcs --prop-format smv}. Ogma translates each formula into Copilot
+        and writes a Copilot specification \code{Copilot.hs}.
+  \item Apply the \emph{since} correction to \code{Copilot.hs} (Section~\ref{sec:sincepatch}).
+  \item Run \code{runghc Copilot.hs}. Copilot compiles the specification and writes \code{monitor.c},
+        \code{monitor.h} and \code{monitor\_types.h}.
+  \item Generate the Shield (\code{shield.c}, \code{shield.h}) and the trace harnesses.
+  \item Compile the controller, the monitors, the Shield and the harness into one program, and also a version
+        without monitors for comparison.
+\end{enumerate}
+If the FCS file has not changed since the last build, the generated monitors are reused.
+
+\section{The Generated Monitor}
+For each requirement, Ogma declares a boolean stream and a trigger. For the Liquid Mixer target, the generated
+header declares one external variable per input and output, one handler per requirement and the \code{step}
+function:
+\begin{lstlisting}[language=C,caption={Extract of the Copilot-generated \code{monitor.h}.}]
+extern bool emergency_button;
+extern bool liquid_level_1;
+...
+extern bool valve_0;
+void handlerLM_009(void);
+void handlerLM_011(void);
+...
+void step(void);
+\end{lstlisting}
+The generated \code{monitor.c} has 414 lines. Each call of \code{step()} reads the external variables, updates the
+stream buffers, and calls \code{handlerLM\_xxx()} for each requirement whose monitor formula is false at this step.
+The handler names follow Ogma's convention, ``handler'' followed by the requirement name; requirement IDs such as
+\code{LM-009} are converted to the identifier \code{LM\_009}.
+
+\section{Per-Step Monitor Formulas}
+\label{sec:body}
+FRET's past-time formulas for invariants have the form \code{H($\varphi$)}: ``$\varphi$ has held at every step so
+far''. If such a formula is monitored directly, the monitor fires at the first violation and then fires at
+\emph{every} later step, because once $\varphi$ has been false, \code{H($\varphi$)} stays false forever. A Shield
+needs to know at which steps the requirement is violated \emph{now}, not only whether it was ever violated.
+
+VeriShield therefore monitors the \emph{body} $\varphi$ instead. For a formula \code{H($\varphi$)}, the monitor
+formula is $\varphi$; for a conjunction \code{(H $\varphi$) \& (H $\psi$)} it is $\varphi \wedge \psi$. Because
+\code{H($\varphi$)} is false at step $i$ exactly when $\varphi$ is false at some step $j \le i$, the first step at
+which the body fails is the first step at which the full formula fails. An automated test checks this property for
+all 12 Liquid Mixer requirements on many traces.
+
+\section{Fallback Actions}
+\subsection{Derivation}
+When a monitor fires, the Shield must replace the unsafe output by a value that satisfies the requirement.
+VeriShield derives this value from the response part of the FRETish requirement (\code{shield/fallback.py}):
+\begin{table}[h]
+\centering
+\caption{Rules for deriving fallback actions from the FRETish response.}
+\label{tab:fallback}
+\begin{tabularx}{\textwidth}{l L}
+\toprule
+\textbf{Response} & \textbf{Fallback action}\\
+\midrule
+\code{satisfy v} (output \code{v}) & \code{v := 1}\\
+\code{satisfy !v} & \code{v := 0}\\
+\code{satisfy v <= c} or \code{v < c} & \code{v := min(v, c)} (clamp)\\
+\code{satisfy v >= c} or \code{v > c} & \code{v := max(v, c)} (clamp)\\
+\code{satisfy v = c} & \code{v := c}\\
+\code{satisfy if c then r} & fallback of \code{r}, applied when the monitor fires\\
+\code{satisfy a \& b} & fallbacks of \code{a} and \code{b}\\
+anything else & no automatic fallback: the Shield only reports the violation\\
+\bottomrule
+\end{tabularx}
+\end{table}
+The derived table is shown in the dashboard for review before the Shield is built. An engineer can therefore check
+every action before it can affect the system.
+
+\subsection{Liquid Mixer fallback table}
+\begin{table}[h]
+\centering
+\caption{Derived fallback actions for the Liquid Mixer requirements.}
+\begin{tabular}{l l l}
+\toprule
+\textbf{Requirement} & \textbf{Copilot handler} & \textbf{Fallback}\\
+\midrule
+LM-001 & \code{handlerLM\_001} & \code{valve\_0 := 1}\\
+LM-002 & \code{handlerLM\_002} & \code{valve\_0 := 0}\\
+LM-003 & \code{handlerLM\_003} & \code{valve\_1 := 1}\\
+LM-004 & \code{handlerLM\_004} & \code{valve\_1 := 0}\\
+LM-005 & \code{handlerLM\_005} & \code{timer\_60sec\_start := 1}\\
+LM-006 & \code{handlerLM\_006} & \code{stirring\_motor := 1}\\
+LM-007 & \code{handlerLM\_007} & \code{timer\_120sec\_start := 1}\\
+LM-008 & \code{handlerLM\_008} & \code{valve\_2 := 1}\\
+LM-009 (high priority) & \code{handlerLM\_009} & \code{valve\_0 := 0}\\
+LM-010 (high priority) & \code{handlerLM\_010} & \code{valve\_1 := 0}\\
+LM-011 (high priority) & \code{handlerLM\_011} & \code{valve\_2 := 0}\\
+LM-012 (high priority) & \code{handlerLM\_012} & \code{stirring\_motor := 0}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{The Generated Shield}
+For each requirement, the Shield defines the Copilot handler, which only records that the requirement fired. The
+function \code{shield\_step} copies inputs and candidate outputs into the monitor's variables, calls Copilot's
+\code{step()}, and then applies the fallbacks:
+\begin{lstlisting}[language=C,caption={Extract of the generated Shield (\code{shield.c}).}]
+void handlerLM_011(void) { shield_fired[11] = true; }
+void handlerLM_009_G(void) { shield_guard[10] = true; }   /* priority guard */
+
+int shield_step(const lm_inputs *in, const lm_outputs *cand, lm_outputs *out)
+{
+    memset(shield_fired, 0, sizeof shield_fired);
+    memset(shield_guard, 0, sizeof shield_guard);
+    emergency_button = in->emergency_button;  ...  valve_0 = cand->valve_0;  ...
+    step();                       /* Copilot monitors */
+    *out = *cand;
+    ...                           /* low-priority fallbacks first */
+    if (shield_fired[10] || shield_guard[10]) { (*out).valve_0 = 0; }   /* LM-009 */
+    return n;
+}
+\end{lstlisting}
+The code contains no loops that depend on data, so its execution time per step is constant, as required by
+NFR-04.
+
+\section{Priority and Guard Monitors}
+\subsection{The problem}
+Two requirements can demand different values for the same output at the same step. The target's specification
+lists the emergency requirements LM-009 to LM-012 as high priority, so the Shield applies the other fallbacks first
+and these last, and the high-priority value wins.
+
+The first version of the Shield applied a fallback only when the requirement's own monitor fired. The Shield
+evaluation then showed many violations of the emergency requirements in the \emph{released} outputs. The cause was
+the following sequence at a step where start and emergency become true together:
+\begin{enumerate}
+  \item The controller correctly keeps valve 0 closed, so LM-009 is satisfied and its monitor does not fire.
+  \item LM-001 is violated (it wants valve 0 open), so its monitor fires.
+  \item The Shield applies LM-001's fallback and opens valve 0, which now violates LM-009.
+\end{enumerate}
+Priority only worked when both monitors fired.
+
+\subsection{The solution}
+For every high-priority requirement of the form $A \rightarrow B$ (trigger $A$, response $B$), VeriShield adds a
+second Copilot requirement, the \emph{guard}, with the formula $\neg A$. Its handler fires whenever the trigger $A$
+holds, whether or not $B$ currently holds. The Shield applies the high-priority fallback when either the
+requirement's monitor or its guard fires. Because high-priority fallbacks are applied last, the released output
+always satisfies the high-priority requirement whenever its trigger is active. All monitoring is still done by
+Copilot-generated code.
+
+After this change, at the step where start and emergency occur together, LM-001's monitor fires, LM-009's guard
+fires, and valve 0 stays closed.
+
+\section{Correction of the \emph{Since} Operator}
+\label{sec:sincepatch}
+The Shield evaluation compares, at every step, whether a Copilot monitor fired with whether VeriShield's
+independent evaluator says that the requirement's monitor formula is false. In the first full run the two agreed
+on only 84.6\% of step checks. All disagreements came from three requirements: LM-003, LM-006 and LM-008, the only
+ones whose formulas contain the past-time \emph{since} operator \code{S}.
+
+Ogma translates FRET's \code{p S q} directly to Copilot's library function \code{since}:
+\begin{lstlisting}[language=Haskell]
+propLM_006 = ((PTLTL.alwaysBeen (not liquid_level_2)) || (((not (timer_60sec_expire
+  || emergency_button)) `since` ((not (timer_60sec_expire || emergency_button))
+  && (liquid_level_2 && (notPreviousNot (not liquid_level_2))))) ==> stirring_motor))
+\end{lstlisting}
+Copilot's library defines this function as:
+\begin{lstlisting}[language=Haskell]
+since :: Stream Bool -> Stream Bool -> Stream Bool
+since s1 s2 = eventuallyPrev (s2 ==> (alwaysBeen s1))
+\end{lstlisting}
+This is not the standard past-time \emph{since}. \code{alwaysBeen s1} requires \code{s1} to have held at every step
+since the start of the run, not since the step where \code{s2} held; and \code{s2 ==> \ldots} is true at every step
+at which \code{s2} is false, so \code{eventuallyPrev} becomes true almost immediately. As a result, the antecedent of
+the ``until'' requirements was true at nearly every step, and their monitors fired on safe steps.
+
+VeriShield corrects the generated specification before Copilot compiles it. It removes \code{since} from the import
+of \code{Copilot.Library.PTLTL} and inserts the standard definition:
+\begin{lstlisting}[language=Haskell]
+-- VeriShield patch: standard past-time "since" (FRET / NuSMV semantics)
+since :: Stream Bool -> Stream Bool -> Stream Bool
+since p q = r
+  where
+    r = q || (p && ([False] ++ r))
+\end{lstlisting}
+This follows the recurrence $S_i = q_i \vee (p_i \wedge S_{i-1})$ with $S_{-1} = \text{false}$. Ogma's original
+output is kept next to the patched file for inspection. After the correction, the monitors and the independent
+evaluator agreed on 100\% of 15{,}660 targeted step checks, and on 99.99\% of 3.8 million checks in the full
+evaluation.
+
+\section{Latency Measurement}
+The harness measures the time of \code{shield\_step} (monitors plus Shield) at every step with the Windows
+high-resolution performance counter, and prints it with the outputs. The evaluation reports the mean, the
+99th percentile and the maximum over all steps.
+
+\section{Evaluation Procedure}
+The Shield evaluation (\code{shield/evaluate.py}) builds the shielded program for the original controller and for
+each of the 38 killed mutants, reusing the same monitors. Each program is run on the 221 traces; because Copilot's
+generated code has no reset function, each trace runs in its own process, eight at a time. For each program and
+trace it records:
+\begin{itemize}
+  \item the \emph{raw} outputs (what the controller wanted) and the \emph{released} outputs (after the Shield);
+  \item for each requirement, whether it is violated on the raw trace and on the released trace;
+  \item at each step, which monitors fired, compared with the independent evaluator on the raw trace;
+  \item the time per step.
+\end{itemize}
+The block rate is the share of (requirement, trace) violations on raw outputs that no longer appear on released
+outputs. The results are in Chapter~\ref{ch:results}.
+
+\chapter{Module 6: Feedback Loop --- Localisation, Fix and Regression Test}
+\label{ch:feedback}
+
+When the requirement--code check or the Shield finds a violation, the engineer needs to know three things: where
+the cause is, how to correct it, and how to make sure it does not come back. The feedback loop answers these
+questions automatically and presents the answer as a proposal. Nothing is changed until the engineer approves it.
+This chapter describes each step of the loop.
+
+\section{Overview}
+For one violated requirement of one program version, the loop (\code{feedback/propose.py}) performs:
+\begin{enumerate}
+  \item \textbf{Regression test:} find the shortest input trace that still shows the violation.
+  \item \textbf{Localisation:} rank the source lines by how likely they are to cause the violation.
+  \item \textbf{Code fix:} ask the local LLM for a one-line correction; if it fails, try template repairs.
+  \item \textbf{Validation:} accept a fix only if it passes strict checks.
+  \item \textbf{Requirement correction:} if the violation is caused by a conflict between requirements, propose a
+        corrected requirement instead.
+  \item \textbf{Proposal record:} store everything for the engineer's decision.
+\end{enumerate}
+
+\section{Regression Test Minimisation}
+The check usually finds several failing traces of up to 40 steps. A long trace is hard to understand and slow to
+run, so the loop reduces it:
+\begin{enumerate}
+  \item Choose the shortest failing trace.
+  \item Cut it after the first failing step.
+  \item For each step and each input, if the input changes at that step, try keeping its previous value instead;
+        keep the change only if the trace still fails. Repeat until no change can be removed.
+  \item Remove leading steps in which all inputs are false, if the trace still fails.
+\end{enumerate}
+The result is a short trace in which every input change is necessary. For the seeded fault ``valve 2 is not closed
+on emergency'', the regression test has two steps:
+\begin{center}
+\begin{tabular}{c c c c c c c}
+\toprule
+\textbf{Step} & \textbf{start} & \textbf{emergency} & \textbf{level 1} & \textbf{level 2} & \textbf{t60 expire} & \textbf{t120 expire}\\
+\midrule
+0 & 0 & 0 & 0 & 0 & 1 & 0\\
+1 & 0 & 1 & 0 & 0 & 1 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+At step 0 the 60-second timer expires, so valve 2 opens; at step 1 the emergency button is pressed, and LM-011
+requires valve 2 to close. The test fails on the faulty code and, by construction of the validation, passes on the
+fixed code.
+
+\section{Fault Localisation}
+\subsection{Line coverage}
+To know which lines run in each trace, the controller source is instrumented automatically
+(\code{feedback/instrument.py}): a probe \code{VS\_HIT(n);} is inserted before every statement inside a function
+body, where \code{n} is the original line number. The harness prints the lines hit in each trace. The instrumented
+copy is built separately; the original source is not changed.
+
+\subsection{Spectrum-based ranking}
+Each trace is marked as failing or passing for the violated requirement. For each executed line, the Ochiai score
+(Chapter~\ref{ch:background}) is computed from the number of failing and passing traces that executed it.
+
+\subsection{Static backward slice}
+Not every line can affect the violated output. Starting from the outputs that appear in the requirement's response
+(for LM-011, \code{valve\_2}), the slice follows assignments backwards: \code{out->valve\_2 = drain} adds
+\code{drain}; the assignments to \code{drain} add the conditions of the \code{if} statements around them, and so on.
+Lines in the slice are ranked before lines outside it.
+
+\subsection{Requirement-aware bonus}
+Plain spectrum scores fail for an important kind of fault: a wrong condition in an \code{if} statement that is
+executed in every trace. In the example, the faulty line
+\begin{lstlisting}[language=C]
+if (in->timer_120sec_expire) {          /* should also check in->emergency_button */
+\end{lstlisting}
+runs at every step of every trace, so its score cannot distinguish it from other always-executed lines; in the first
+version it was ranked sixth.
+
+The requirement contains more information than ``fail'' or ``pass'': its fallback tells which value the output
+should have had (\code{valve\_2 := 0}). The localiser follows the output to the variables that carry its value
+(\code{drain}), finds the assignments that would produce the expected value (\code{drain = false}), and adds a bonus
+to those assignments (0.5) and to the \code{if} statements that guard them (1.0). With this bonus the faulty line is
+ranked first.
+
+\section{Code Fix by the Local LLM}
+The LLM receives:
+\begin{itemize}
+  \item the requirement in FRETish and in plain English;
+  \item the regression test as a table of inputs and outputs, and the expected value
+        (``valve\_2 is 1 but the requirement needs valve\_2 = 0'');
+  \item the numbered source code;
+  \item the five most suspicious lines.
+\end{itemize}
+It must answer in JSON with one line number from the suspicious list and the complete corrected line. Early versions
+asked for a list of edits anywhere in the file; the 7B model then often edited the wrong lines or broke the brace
+structure. Restricting the task to one line from a short list, and rejecting answers that change whether a line
+opens a block, made the answers usable. Up to three attempts are made, with rising temperature and with the reason
+for each rejection.
+
+\section{Template Repair}
+If the LLM does not produce a valid fix, the loop tries standard edits on the suspicious lines, in rank order:
+\begin{itemize}
+  \item every single mutation of the line (logical operator, boolean constant, negation), which can undo faults of
+        the same kinds;
+  \item adding an input named in the requirement to an \code{if} condition, as \code{|| in->X}, which repairs
+        missing-condition faults such as the example above.
+\end{itemize}
+This is the generate-and-validate approach to program repair. For the example, the template
+``add condition \code{|| in->emergency\_button} on line 57'' restored exactly the original correct line.
+
+\section{Validation of a Fix}
+A proposed fix, from the LLM or from a template, is accepted only if all four conditions hold:
+\begin{enumerate}
+  \item the changed program compiles;
+  \item the regression test passes;
+  \item the violated requirement holds on all 221 check traces;
+  \item no other requirement fails on a trace on which it did not fail before.
+\end{enumerate}
+The fourth condition prevents a fix that moves the problem elsewhere. The report states which method produced each
+accepted fix.
+
+\section{Requirement Correction for True Conflicts}
+\subsection{When a requirement may be changed}
+Sometimes every code fix for a requirement breaks another requirement. This happens for LM-001 on the original
+controller: opening valve 0 at the step where start and emergency occur together satisfies LM-001 but breaks LM-009.
+In such a case the defect is in the requirements, and the right correction is to the requirement.
+
+However, changing a requirement is dangerous: a weakened requirement could simply accept buggy code. During the
+evaluation, an early version of the loop proposed a requirement correction for an ordinary code fault, only because
+the template edits it tried broke other requirements. A strict test was therefore added.
+
+\subsection{The conflict test}
+Let $\varphi_1$ and $\varphi_2$ be the per-step formulas of the violated requirement and of a requirement that the
+attempted fixes broke. At the last step of the regression test, the loop tries every combination of values of the
+outputs that appear in the two formulas, keeping the history of earlier steps. If \emph{no} combination makes both
+formulas true, the requirements are in true conflict and a requirement correction may be proposed. If at least one
+combination satisfies both, some correct code exists, so the problem is in the code and the requirement must not be
+changed.
+
+\subsection{Proposing the correction}
+For a true conflict, the LLM receives the requirement to correct, the conflicting requirements, the variables and
+the regression test, with an example of how to add an exception inside the response. The proposed FRETish must pass
+the checker and NASA FRET, and the current code must satisfy the corrected requirement on all traces. For the
+LM-001/LM-009 conflict the accepted proposal was:
+\begin{lstlisting}[language=FRETish]
+when start_button liquid_mixer shall immediately satisfy
+     if (! liquid_level_1 & ! emergency_button) then valve_0
+\end{lstlisting}
+It keeps the intent of LM-001 and adds the exception that an emergency takes precedence.
+
+\section{The Proposal Record}
+Every analysis produces a JSON record with: the violated requirement, the number of failing traces, the ranked
+lines with their scores, the regression test, every attempt (LLM, template or requirement) with its explanation and
+the reason it was accepted or rejected, the accepted code fix as a unified diff or the corrected requirement, the
+result of the conflict test, and a field for the engineer's decision. In the dashboard the engineer approves or
+rejects the proposal with a note. Approving a code fix writes the new source and keeps a backup of the old one;
+approving a requirement correction stores it as an accepted requirement. Both are recorded in the audit log.
+
+\section{Evaluation Procedures}
+Two scripts measure the loop on all killed mutants:
+\begin{description}
+  \item[\code{feedback/eval\_localize.py}] runs the localiser for each killed mutant and the first requirement it
+        breaks, and records the rank of the mutated line. For deleted statements, whose line no longer contains
+        code, it also records the rank of the nearest line or the enclosing \code{if}.
+  \item[\code{feedback/eval\_fix.py}] runs the full loop for each killed mutant and records whether a valid fix was
+        found, by which method, whether it restores the original code, and the length of the regression test.
+\end{description}
+
+\chapter{Engineer Dashboard}
+\label{ch:dashboard}
+
+The dashboard is the single place where an engineer uses VeriShield. It is a local web application built with
+Streamlit (\code{dashboard/app.py}) and is opened at \code{http://localhost:8501}. It needs no internet connection
+and stores all data in the project folder. This chapter describes its design and each of its pages.
+
+\section{Design Principles}
+\begin{itemize}
+  \item \textbf{Show the evidence, not only the verdict.} Every result is shown with the data behind it: the formula
+        behind a FRETish sentence, the input trace behind a mismatch, the ranking behind a proposed fix.
+  \item \textbf{The engineer decides.} Accept, approve and reject buttons are the only way requirements and code are
+        changed, and each decision is logged.
+  \item \textbf{Calm, readable presentation.} A neutral grey and slate-blue palette with a small number of status
+        colours: green for satisfactory results, amber for partial results, red for problems. Monochrome icons are
+        used for navigation.
+  \item \textbf{Honest labels.} Pages for functions that are not available say so; measured values are labelled with
+        their sample size and the result file they come from.
+\end{itemize}
+
+\section{Pages}
+\subsection{Overview}
+Shows four summary tiles (tools ready, accepted formal requirements, share of LLM outputs accepted by FRET, and
+requirements with a code mismatch), the six pipeline stages with their status, the status of every tool on the
+workstation (local LLM, FRET formaliser, C compiler, GHC, Ogma), and the most recent actions from the audit log.
+
+\subsection{Requirements}
+Has three tabs.
+\begin{description}
+  \item[Input.] The engineer chooses the source of requirements: typed text, an uploaded SRS (PDF or text, from which
+        sentences containing ``shall'' or ``must'' are extracted) or a FRET example project. The component name and
+        a table of variables (name, type, role, description) can be edited. A button converts all requirements with
+        the local LLM, with a progress bar.
+  \item[Review.] Each requirement is shown in a card with its plain text, the FRETish line (editable), the past-time
+        and future-time formulas from NASA FRET or the error, the reference requirement for FRET examples, and the
+        LLM's earlier attempts. Accept and Reject buttons record the decision; Accept is disabled while the text is
+        not valid.
+  \item[Accepted.] Lists the accepted formal requirements and allows them to be exported as JSON.
+\end{description}
+
+\subsection{Code check}
+The engineer selects a target and the number, length and seed of random traces, and runs the check. The page shows
+the number of requirements, traces and steps checked and the number of requirements with a mismatch, then a table
+with one row per requirement. For each mismatch, it shows the requirement and a grid of all signals over the steps
+before the failure, with the failing step framed, so that the cause can be seen directly.
+
+\subsection{Monitors \& Shield}
+Shows the fallback table (requirement, Copilot handler, fallback, priority and per-step monitor formula) for review,
+a button that runs Ogma and Copilot and compiles the shielded program, the first lines of the generated Copilot
+monitor, and the latest Shield evaluation: violations blocked, agreement between Copilot and the independent
+checker, time per step and per-version results.
+
+\subsection{Feedback}
+The engineer selects a target and a violated requirement and may upload a different version of the controller
+source (for example, a faulty one). The Analyse button runs the complete feedback loop. The page then shows the
+ranked code lines with scores, the regression test as a grid, the proposed code change as a coloured diff or the
+proposed requirement correction, all attempts with the reasons for rejection, and Approve and Reject buttons with a
+note field. Earlier proposals can be selected and reviewed.
+
+\subsection{Evaluation}
+Shows the SRS$\rightarrow$FRETish results (validity, formula match, exact match, time per requirement, match rate per
+part of the sentence, results per project and every row), and the fault-seeding results (detection rate and the
+mutants per status, with filters).
+
+\subsection{Audit log}
+Lists every recorded action, newest first, with a filter by action type: conversions, accepted and rejected
+requirements, code checks, Shield builds, created proposals and decisions.
+
+\section{Data Stored by the Dashboard}
+\begin{table}[h]
+\centering
+\caption{Files written by the dashboard.}
+\begin{tabularx}{\textwidth}{l L}
+\toprule
+\textbf{File} & \textbf{Content}\\
+\midrule
+\code{data/accepted\_requirements.json} & Accepted requirements with FRETish, formula and time\\
+\code{data/proposals/*.json} & One file per feedback proposal, including the decision\\
+\code{data/backups/} & Source files before an approved code fix\\
+\code{data/audit.jsonl} & One JSON line per action\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Starting the Dashboard}
+The script \code{run\_demo.ps1} checks that Ollama is running, builds the monitors and the Shield, opens the
+browser and starts the dashboard. Appendix~\ref{app:demo} gives the demonstration procedure step by step.
+
+\chapter{Worked Example: One Requirement Through the Whole Loop}
+\label{ch:example}
+
+This chapter follows one requirement, LM-011 of FRET's Liquid Mixer case study, through every stage of VeriShield.
+All inputs and outputs are real: they were produced by the tool and are stored in the project's result files. The
+same example is used in the live demonstration (Appendix~\ref{app:demo}).
+
+The screenshots of each dashboard screen are shown in Chapter~\ref{ch:walkthrough}.
+
+\section{Stage 1: Plain English to FRETish}
+\textbf{Input (SRS text from FRET's data, unchanged):}
+\begin{lstlisting}
+When emergency button is pressed occurs, the liquid mixer controller shall close valve 2.
+\end{lstlisting}
+\textbf{Variables given to the local LLM:} the 12 Liquid Mixer variables (6 boolean inputs, 6 boolean outputs).
+
+\textbf{Output of the local LLM (accepted on attempt 2, 5.4 seconds):}
+\begin{lstlisting}[language=FRETish]
+when emergency_button the liquid_mixer shall immediately satisfy !valve_2
+\end{lstlisting}
+\textbf{FRET's hand-written requirement:}
+\begin{lstlisting}[language=FRETish]
+when emergency_button the liquid_mixer shall immediately satisfy ! valve_2
+\end{lstlisting}
+The two differ only in a space; NASA FRET accepted the output and produced the same formula for both.
+
+\screenshot{01_requirements_review.png}{Requirements page, Review tab: LM-011 with FRETish, FRET formula and reference.}
+{Review of the converted requirement in the dashboard.}
+
+\section{Stage 2: FRETish to Temporal Logic}
+NASA FRET's formaliser produced the past-time formula:
+\begin{lstlisting}
+(H ((emergency_button & (Z (! emergency_button))) -> (! valve_2)))
+\end{lstlisting}
+\textbf{Meaning:} at every step so far, if the emergency button is pressed now and was not pressed at the previous
+step, then valve 2 is closed.
+
+\section{Stage 3: Requirement--Code Check}
+\textbf{Original controller:} LM-011 holds on all 221 traces (8{,}105 steps).
+
+\textbf{Faulty controller} (\code{demo/lm\_fault\_LM011.c}). One condition was removed on line 57:
+\begin{lstlisting}[language=C]
+if (in->timer_120sec_expire) {   /* SEEDED FAULT: emergency missing */
+    drain = false;
+}
+\end{lstlisting}
+On this version, LM-011 fails on \textbf{73 of 221 traces}. Valve 2 stays open after the emergency button is pressed.
+
+\screenshot{02_code_check.png}{Code check page: result per requirement and the signal grid of a failing trace.}
+{Requirement--code check result.}
+
+\section{Stage 4: Copilot Monitor Generated by Ogma}
+Ogma translated the per-step formula into Copilot, and Copilot generated C99 code. The Copilot stream is:
+\begin{lstlisting}[language=Haskell]
+propLM_011 = ((emergency_button && (notPreviousNot (not emergency_button)))
+              ==> (not valve_2))
+trigger "handlerLM_011" (not propLM_011) []
+\end{lstlisting}
+The derived fallback for LM-011 is \code{valve\_2 := 0}, with high priority.
+
+\section{Stage 5: The Shield at Run Time}
+The faulty controller was built with the Copilot monitors and the Shield, and run on a two-step input.
+Table~\ref{tab:ex-shield} shows the recorded output.
+\begin{table}[h]
+\centering
+\caption{Shield on the faulty controller (real output of the shielded program).}
+\label{tab:ex-shield}
+\begin{tabular}{c c c c c c c}
+\toprule
+\textbf{Step} & \textbf{emergency} & \textbf{t60 expire} & \textbf{valve\_2 (controller)} &
+\textbf{monitor fired} & \textbf{valve\_2 (released)} & \textbf{time}\\
+\midrule
+0 & 0 & 1 & 1 (open) & -- & 1 (open) & 600 ns\\
+1 & 1 & 1 & 1 (open) & \textbf{LM-011} & \textbf{0 (closed)} & 300 ns\\
+\bottomrule
+\end{tabular}
+\end{table}
+At step 0 the 60-second timer expires and valve 2 opens, which is correct. At step 1 the emergency button is
+pressed. The faulty controller keeps valve 2 open; the Copilot monitor for LM-011 fires; the Shield releases valve 2
+closed. The unsafe output never reaches the actuator. The time for monitors and Shield was 300 nanoseconds.
+
+\screenshot{03_shield.png}{Monitors \& Shield page: fallback table and evaluation tiles.}
+{Shield page in the dashboard.}
+
+\section{Stage 6: Feedback Loop}
+\subsection{Regression test}
+From 73 failing traces, the loop produced a minimal test of two steps:
+\begin{table}[h]
+\centering
+\caption{Minimised regression test for LM-011.}
+\begin{tabular}{c c c c c c c}
+\toprule
+\textbf{Step} & \textbf{start} & \textbf{emergency} & \textbf{level 1} & \textbf{level 2} & \textbf{t60 expire} &
+\textbf{t120 expire}\\
+\midrule
+0 & 0 & 0 & 0 & 0 & 1 & 0\\
+1 & 0 & 1 & 0 & 0 & 1 & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Localisation}
+\begin{table}[h]
+\centering
+\caption{Ranked code lines for the LM-011 violation.}
+\begin{tabular}{c l c}
+\toprule
+\textbf{Rank} & \textbf{Line and code} & \textbf{Score}\\
+\midrule
+1 & line 57: \code{if (in->timer\_120sec\_expire) \{} & 1.57\\
+2 & line 58: \code{drain = false;} & 1.10\\
+3 & line 17: \code{drain = false;} (reset function) & 1.07\\
+\bottomrule
+\end{tabular}
+\end{table}
+The faulty line is ranked first.
+
+\subsection{Fix}
+The local LLM's three attempts were rejected by validation. Template repair then proposed, and validation accepted:
+\begin{lstlisting}
+-    if (in->timer_120sec_expire) {
++    if (in->timer_120sec_expire || in->emergency_button) {
+\end{lstlisting}
+The fixed program compiles, the regression test passes, LM-011 holds on all 221 traces, and no other requirement
+fails on a new trace. The fix is identical to the original correct line.
+
+\screenshot{04_feedback.png}{Feedback page: ranked lines, regression test grid and the proposed diff.}
+{Fix proposal in the dashboard.}
+
+\subsection{Engineer decision}
+The engineer reviews the proposal and approves it with a note. The dashboard writes the fixed source, keeps a backup
+of the old file and records the decision in the audit log.
+
+\screenshot{05_audit.png}{Audit log page showing convert, codecheck, proposal\_created and proposal\_approved.}
+{Audit log of the example.}
+
+\section{Summary of the Example}
+\begin{table}[h]
+\centering
+\caption{LM-011 through the whole loop.}
+\begin{tabularx}{\textwidth}{l L}
+\toprule
+\textbf{Stage} & \textbf{Result}\\
+\midrule
+SRS $\rightarrow$ FRETish & Accepted by FRET; same formula as FRET's requirement\\
+FRET & Past-time formula for ``on emergency rising edge, valve 2 closed''\\
+Code check & Fault found: 73 of 221 traces fail\\
+Copilot + Shield & Unsafe output blocked in the same step, 300 ns\\
+Feedback & Faulty line ranked 1; 2-step regression test; validated fix\\
+Engineer & Approved; backup and audit record kept\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Other Screenshots for the Report}
+\screenshot{06_overview.png}{Overview page: summary tiles, six pipeline stages and tool status.}
+{Dashboard overview.}
+\screenshot{07_evaluation.png}{Evaluation page: SRS to FRETish results and fault-seeding results.}
+{Evaluation page.}
+\screenshot{08_assistant.png}{Assistant page: answer to ``Why does LM-001 fail?''.}
+{Assistant page.}
+
+\chapter{Demonstration Walkthrough: Every Screen Explained}
+\label{ch:walkthrough}
+
+This chapter records the live demonstration of VeriShield, screen by screen. For every screen it explains what
+is shown, what each field, number and symbol means, and what it proves. The screenshots were taken from the running
+dashboard on the project workstation. Before the screens, the chapter explains two things that the demonstration
+assumes: the Liquid Mixer example and the languages and notations used.
+
+% =====================================================================
+\section{The Liquid Mixer Example}
+\label{sec:lm-explained}
+
+\subsection{What a liquid mixer is}
+A liquid mixer is an industrial controller that fills a tank with two liquids, mixes them and empties the tank. It
+is one of the official case studies shipped with NASA FRET, and it is used in this project because it has three
+properties that make it a good test case:
+\begin{itemize}
+  \item its requirements exist in both plain English and FRETish, written by NASA's FRET team;
+  \item it is small enough (12 requirements, 6 inputs, 6 outputs) that every result can be checked by hand;
+  \item it has the same kind of logic as aircraft control software: events (a button is pressed, a level is
+        reached, a timer expires), actuators (valves, a motor) and an emergency function that must override
+        everything else.
+\end{itemize}
+
+\subsection{How the process works}
+\begin{enumerate}
+  \item The operator presses the \textbf{start button}. If the tank is not yet at level 1, \textbf{valve 0} opens and
+        the first liquid flows in.
+  \item When \textbf{level sensor 1} detects that the tank is at level 1, valve 0 closes and \textbf{valve 1} opens
+        for the second liquid.
+  \item When \textbf{level sensor 2} detects the full level, valve 1 closes, the \textbf{stirring motor} starts and a
+        \textbf{60-second timer} starts.
+  \item When the 60-second timer expires, the motor stops, \textbf{valve 2} opens to empty the tank and a
+        \textbf{120-second timer} starts.
+  \item When the 120-second timer expires, valve 2 closes.
+  \item At any time, the \textbf{emergency button} closes all valves and stops the motor.
+\end{enumerate}
+
+\subsection{Signals}
+\begin{table}[htbp]
+\centering
+\caption{Inputs and outputs of the Liquid Mixer controller. All signals are boolean (0 = off/false, 1 = on/true).}
+\label{tab:lm-signals}
+\begin{tabularx}{\textwidth}{l l L}
+\toprule
+\textbf{Signal} & \textbf{Type} & \textbf{Meaning}\\
+\midrule
+\code{start\_button} & input & Operator presses start\\
+\code{emergency\_button} & input & Operator presses emergency stop\\
+\code{liquid\_level\_1} & input & Sensor: tank has reached level 1\\
+\code{liquid\_level\_2} & input & Sensor: tank has reached level 2 (full)\\
+\code{timer\_60sec\_expire} & input & The 60-second mixing timer has expired\\
+\code{timer\_120sec\_expire} & input & The 120-second draining timer has expired\\
+\code{valve\_0} & output & Inlet valve for liquid 1 (1 = open)\\
+\code{valve\_1} & output & Inlet valve for liquid 2 (1 = open)\\
+\code{valve\_2} & output & Outlet (drain) valve (1 = open)\\
+\code{stirring\_motor} & output & Mixing motor (1 = running)\\
+\code{timer\_60sec\_start} & output & Command to start the 60-second timer\\
+\code{timer\_120sec\_start} & output & Command to start the 120-second timer\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Relation to aircraft software}
+The same structure appears in aircraft systems. For example, in a fuel system, a pump command corresponds to a
+valve, a fuel-quantity sensor to a level sensor, and a fire-handle or crash switch to the emergency button that must
+override all other commands. The methods shown on the Liquid Mixer therefore apply to aircraft control software
+(manned aircraft and UAVs); only the requirements and signals change.
+
+% =====================================================================
+\section{Languages, Notations and Technologies}
+\label{sec:languages}
+
+\subsection{Languages used in the project}
+\begin{table}[htbp]
+\centering
+\caption{Languages used in VeriShield and where each is used.}
+\label{tab:languages}
+\begin{tabularx}{\textwidth}{l L}
+\toprule
+\textbf{Language} & \textbf{Where and why it is used}\\
+\midrule
+English & The input: requirements as written in an SRS document.\\
+FRETish & NASA FRET's structured English for requirements, e.g.\
+          \code{aircraft shall always satisfy altitude <= 120}.\\
+Temporal logic & The exact mathematical meaning of a requirement over time, produced by FRET (past-time and
+                 future-time formulas).\\
+Haskell & The language of Copilot specifications; Ogma writes \code{Copilot.hs} and GHC runs it.\\
+C (C99) & The target controller, the Copilot-generated monitors and the Shield. C is the usual language of embedded
+          and flight software.\\
+Python & VeriShield's own logic: conversion, checking, mutation, feedback, evaluation and the dashboard.\\
+JavaScript (Node.js) & Runs NASA FRET's original formaliser code.\\
+JSON & All data files: requirements, results, proposals and the audit log.\\
+PowerShell & Setup and start scripts on Windows.\\
+LaTeX & This report.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Main technologies}
+\begin{description}
+  \item[NASA FRET] Turns FRETish into temporal logic.
+  \item[NASA Ogma] Turns FRET's formulas into a Copilot specification.
+  \item[Copilot] Turns the specification into C99 monitor code.
+  \item[Ollama with Qwen2.5-Coder-7B] The local AI model that writes FRETish and proposes fixes. It runs on the
+        workstation, with no internet connection.
+  \item[Streamlit] The Python library used to build the dashboard, which runs in a web browser on the same PC
+        (\code{http://localhost:8501}).
+  \item[clang] The C compiler used to build the controller, monitors and Shield.
+\end{description}
+
+\subsection{Symbols used on the screens}
+\begin{table}[htbp]
+\centering
+\caption{Symbols in FRETish and in FRET's formulas.}
+\label{tab:symbols}
+\begin{tabularx}{\textwidth}{l L}
+\toprule
+\textbf{Symbol} & \textbf{Meaning}\\
+\midrule
+\code{H}\,$\varphi$ & ``Historically'': $\varphi$ has been true at every step up to now (used by monitors)\\
+\code{G}\,$\varphi$ & ``Globally'': $\varphi$ will be true at every step from now on (used by model checkers)\\
+\code{Z}\,$\varphi$ & $\varphi$ was true at the previous step (true at the first step)\\
+\code{S} & ``Since'': something happened, and a condition has held since then\\
+\code{!} & not\\
+\code{\&} & and\\
+\code{|} & or\\
+\code{->} & implies: ``if the left side is true, the right side must be true''\\
+\code{<=}, \code{<} & at most, less than\\
+\code{x \& Z(!x)} & $x$ has just become true (a rising edge: ``when $x$ is pressed'')\\
+\code{:=} & ``is set to'' (in the fallback table)\\
+\code{0} / \code{1} & false / true, off / on\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Requirements Page}
+
+\subsection{Input tab}
+\screenshot{09_requirements_input.png}{Requirements page, Input tab, after conversion.}
+{Requirements page (Input tab): two aircraft requirements converted by the local AI.}
+
+Figure~\ref{fig:09_requirements_input.png} shows the input of two new aircraft requirements, typed in plain English:
+\begin{itemize}
+  \item \textbf{Component:} \code{aircraft}, the name of the system the requirements apply to. It becomes the subject
+        of each FRETish sentence.
+  \item \textbf{Requirements --- one per line:} ``The altitude of the aircraft shall never exceed 120 metres'' and
+        ``The horizontal speed of the aircraft shall always stay below 15 metres per second''.
+  \item \textbf{Variables table:} the signal names the AI may use, with their type (\code{double} is a decimal number),
+        their role (\code{Input}) and a description. The AI is not allowed to invent other names.
+  \item \textbf{Convert 2 requirement(s):} starts the conversion.
+  \item \textbf{The grey help text} ``Model qwen2.5-coder:7b · max 3 attempts · invalid output is returned to the model
+        with the error'' means: the local AI gets at most three tries per requirement, and when NASA FRET rejects an
+        answer, the error message is sent back so that the AI can correct itself.
+  \item \textbf{Result:} ``Converted 2 of 2'' and ``2 of 2 accepted by FRET''.
+\end{itemize}
+
+\subsection{Review tab}
+\screenshot{01_requirements_review.png}{Requirements page, Review tab, both cards.}
+{Requirements page (Review tab): FRETish and NASA FRET formulas for each requirement.}
+
+Each requirement is shown in a card (Figure~\ref{fig:01_requirements_review.png}):
+\begin{itemize}
+  \item \textbf{01, 02:} the number and the original English sentence.
+  \item \textbf{FRET accepts} (green label): NASA FRET's formaliser accepted the AI's output.
+  \item \textbf{FRETish:} the AI's output, which the engineer can still edit:
+        \code{aircraft shall always satisfy altitude <= 120} and
+        \code{aircraft shall always satisfy speed\_mps < 15}.
+  \item \textbf{Grey box:} the two formulas produced by NASA FRET. \code{(H (altitude <= 120))} is the
+        \emph{past-time} formula: ``up to now, the altitude has always been at most 120''. The monitor in the aircraft
+        checks this at every step. \code{(G (altitude <= 120))} is the \emph{future-time} formula: ``from now on, the
+        altitude will always be at most 120''. It is used for formal proof.
+  \item \textbf{ID:} the requirement identifier (REQ-001, REQ-002), which can be changed.
+  \item \textbf{Accept / Reject:} the engineer's decision.
+  \item \textbf{LLM attempts · 1:} the AI needed only one attempt for each requirement.
+\end{itemize}
+
+\subsection{Accepted tab}
+\screenshot{10_requirements_accepted.png}{Requirements page, Accepted tab.}
+{Requirements page (Accepted tab): the engineer-approved formal requirements.}
+
+The Accepted tab (Figure~\ref{fig:10_requirements_accepted.png}) lists the approved requirements with their
+\textbf{id}, \textbf{component}, \textbf{fretish}, \textbf{pt} (past-time formula), \textbf{edited\_by\_engineer}
+(not ticked: the AI output was used unchanged) and \textbf{accepted\_at} (the exact time of approval, for
+traceability, e.g.\ \code{2026-12-09T07:49:21}). \textbf{Export JSON} saves the list as a file.
+
+% =====================================================================
+\section{Code Check Page}
+
+\subsection{Settings}
+\screenshot{11_code_check_setup.png}{Code check page before running.}
+{Code check page: target program and test settings.}
+
+\begin{itemize}
+  \item \textbf{Target:} \code{liquid\_mixer}, the C controller under test.
+  \item \textbf{Random traces:} 200 random input sequences.
+  \item \textbf{Steps / trace:} each sequence has 40 control steps.
+  \item \textbf{Seed:} 1. The same seed always produces the same sequences, so the test can be repeated exactly.
+  \item \textbf{Grey text:} a short description of the target and its six inputs.
+  \item \textbf{Run check:} compiles the C code, runs all sequences and checks every requirement at every step.
+\end{itemize}
+
+\subsection{Results}
+\screenshot{02_code_check.png}{Code check page: tiles and result per requirement.}
+{Code check result: 11 requirements consistent, LM-001 in mismatch.}
+
+The four tiles in Figure~\ref{fig:02_code_check.png} show:
+\begin{itemize}
+  \item \textbf{12} requirements checked;
+  \item \textbf{221} traces: 200 random and 21 \emph{simultaneous-edge} sequences, in which two inputs change at the
+        same step to expose conflicts;
+  \item \textbf{8,105} steps evaluated: every requirement was checked at every one of these steps;
+  \item \textbf{1} requirement with a mismatch (red top line).
+\end{itemize}
+In the table, LM-002 to LM-012 are \textbf{consistent} (0 failing traces). LM-001 is a \textbf{mismatch}: it fails on
+36 of the 221 traces; the short bar shows this share.
+
+\subsection{The failing trace of LM-001}
+\screenshot{12_code_check_lm001.png}{Code check page: table and the LM-001 failure bar.}
+{Code check: the LM-001 failure, first seen in trace edge-0 at step 1.}
+
+The bar ``LM-001 · 36 failing trace(s) · first at trace edge-0, step 1'' (Figure~\ref{fig:12_code_check_lm001.png})
+states that the first failure was found in \code{edge-0}, a simultaneous-edge sequence, at step 1. When opened, it
+shows the requirement and a grid of all signals over the steps (dark = on). At the failing step, the start and
+emergency buttons are pressed together. LM-001 requires valve 0 to open; LM-009 requires it to close. The controller
+closes it, because the emergency has priority, so LM-001 fails. The defect is in the requirements, not in the code.
+
+% =====================================================================
+\section{Monitors \& Shield Page}
+
+\subsection{Fallback table}
+\screenshot{13_shield_fallback_table.png}{Monitors \& Shield page: fallback table.}
+{Fallback table: the safe action for each requirement, for engineer review.}
+
+Each row of the table (Figure~\ref{fig:13_shield_fallback_table.png}) describes how one requirement is protected:
+\begin{itemize}
+  \item \textbf{requirement:} LM-001 to LM-012.
+  \item \textbf{Copilot handler:} the C function that the Copilot monitor calls when the requirement is violated,
+        e.g.\ \code{handlerLM\_012}.
+  \item \textbf{fallback:} the safe value the Shield sends instead, e.g.\ \code{stirring\_motor := 0} (stop the motor)
+        or \code{valve\_0 := 1} (open valve 0). It is derived automatically from the response of the FRETish
+        requirement.
+  \item \textbf{priority:} \code{high} for the four emergency requirements (LM-009 to LM-012); they are applied last,
+        so they win when two fallbacks set the same output.
+  \item \textbf{monitor formula (per step):} the formula checked at every step, e.g.\
+        \code{((emergency\_button \& (Z (! emergency\_button))) -> (! stirring\_motor))}: ``if the emergency button
+        has just been pressed, the motor must be off''.
+\end{itemize}
+
+\subsection{Build and evaluation}
+\screenshot{03_shield.png}{Monitors \& Shield page: build button, evaluation tiles and version table.}
+{Shield evaluation: violations blocked, monitor agreement, time per step and program versions.}
+
+The button \textbf{Build monitors + Shield} runs NASA Ogma and Copilot, generates the C monitors, adds the Shield and
+compiles the program. The four tiles (Figure~\ref{fig:03_shield.png}) report the measured Shield results:
+\begin{itemize}
+  \item \textbf{85\% violations blocked (6,893 of 8,131).} The amber top line shows that the overall value is below
+        the 95\% target. Every violation that remains is LM-001 at a step where start and emergency occur together;
+        there the Shield gives priority to the emergency by design. Outside this conflict, 100\% were blocked.
+  \item \textbf{99.99\% Copilot vs independent checker (3,793,140 step checks).} The NASA-generated monitors and
+        VeriShield's own checker agree at almost every step, which shows that both are correct.
+  \item \textbf{0.17 $\mu$s mean monitor + Shield time per step}, with 0.50 $\mu$s at the 99th percentile. The single
+        maximum of 2002.9 $\mu$s was caused by Windows interrupting the process.
+  \item \textbf{39 program versions:} the original code and 38 versions with one seeded fault each, 221 traces each.
+\end{itemize}
+
+\subsection{Results per program version}
+\screenshot{14_shield_versions.png}{Monitors \& Shield page: per-version table.}
+{Shield results per program version.}
+
+\begin{table}[htbp]
+\centering
+\caption{Columns of the per-version table (Figure~\ref{fig:14_shield_versions.png}).}
+\begin{tabularx}{\textwidth}{l L}
+\toprule
+\textbf{Column} & \textbf{Meaning}\\
+\midrule
+version & \code{original} is the correct code; M006, M007, \ldots{} are versions with one seeded fault\\
+raw\_violations & Requirement violations of the controller's outputs \emph{without} the Shield\\
+blocked & Violations removed by the Shield\\
+residual & Violations that remain after the Shield (always 36: the LM-001 conflict)\\
+residual\_requirements & The requirements that remain violated (always LM-001)\\
+new\_on\_final & Violations created by priority enforcement (e.g.\ 22 in M008, all LM-001)\\
+changed\_steps & Steps at which the Shield changed an output\\
+steps & Steps tested per version (8,105)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Selected rows from the Shield evaluation.}
+\begin{tabular}{l r r r l r}
+\toprule
+\textbf{Version} & \textbf{Raw} & \textbf{Blocked} & \textbf{Residual} & \textbf{Residual req.} & \textbf{Changed steps}\\
+\midrule
+original & 36 & 0 & 36 & LM-001 & 0\\
+M006 & 178 & 142 & 36 & LM-001 & 267\\
+M008 & 195 & 181 & 36 & LM-001 & 250\\
+M010 & 267 & 231 & 36 & LM-001 & 289\\
+M012 & 370 & 334 & 36 & LM-001 & 726\\
+M014 & 367 & 331 & 36 & LM-001 & 687\\
+\bottomrule
+\end{tabular}
+\end{table}
+For example, the faulty version M012 violated the requirements 370 times; the Shield blocked 334, and the 36 that
+remain are the same LM-001 conflict cases as in the correct code. Every violation caused by the seeded fault was
+blocked.
+
+% =====================================================================
+\section{Feedback Page}
+
+\subsection{Analysing a violation}
+\screenshot{15_feedback_input.png}{Feedback page: analyse form and proposal tiles.}
+{Feedback page: selecting a requirement and analysing the violation.}
+
+In the form (Figure~\ref{fig:15_feedback_input.png}) the engineer selects the \textbf{Target}
+(\code{liquid\_mixer}), the \textbf{Requirement} to analyse, and may upload a different version of the controller
+source (here \code{lm\_fault\_LM011.c}, which contains a seeded fault). \textbf{Analyse} runs the feedback loop. The
+\textbf{Proposals} list shows all analyses with their result, status and time, e.g.\
+``LM-001 · requirement fix proposed · pending · 2026-12-09 08:00:24''.
+
+The four tiles summarise the selected proposal:
+\begin{itemize}
+  \item \textbf{LM-001:} the violated requirement;
+  \item \textbf{36/221:} failing traces;
+  \item \textbf{1:} the regression test has one step after minimisation;
+  \item \textbf{requirement fix proposed} (amber): no code change can satisfy the requirement, so a requirement
+        correction is proposed (``by: requirement'').
+\end{itemize}
+
+\subsection{Requirement conflict: ranked lines, test and correction}
+\screenshot{16_feedback_conflict.png}{Feedback page: ranked code lines, regression test and proposed correction.}
+{Feedback for LM-001: the conflict, its one-step test and the proposed requirement correction.}
+
+Figure~\ref{fig:16_feedback_conflict.png} shows three parts:
+\begin{description}
+  \item[Where (ranked code lines)] The lines that control valve 0: line 30
+        \code{if (start\_rise \&\& !in->liquid\_level\_1) \{} and line 31 \code{valve\_0\_on = true;} (LM-001 opens
+        the valve), and line 34 \code{valve\_0\_on = false;} (LM-002 and LM-009 close it). The two requirements act on
+        the same valve.
+  \item[Regression test] One step (column \code{t0}): \code{start\_button = 1}, \code{emergency\_button = 1}, and
+        all other inputs 0. This single step reproduces the conflict. The note ``Fails on the current code. Must pass
+        after the fix (checked by the tool)'' explains its purpose.
+  \item[Proposed requirement correction] ``Code fixes for this requirement break other requirements $\rightarrow$
+        requirement conflict.'' The current and proposed requirements are:
+\begin{lstlisting}[language=FRETish]
+current : when start_button liquid_mixer shall immediately satisfy
+          if ! liquid_level_1 then valve_0
+proposed: when start_button liquid_mixer shall immediately satisfy
+          if (! liquid_level_1 & ! emergency_button) then valve_0
+\end{lstlisting}
+        The correction keeps the intent of LM-001 and adds that valve 0 opens only when there is no emergency. NASA
+        FRET accepted it, and the controller satisfies it on all 221 traces. The grey explanation below it is written
+        by the local AI and is less precise than the proposal itself.
+  \item[All attempts (15)] The tool tried 15 changes (LLM proposals and template repairs). Every code change broke
+        another requirement. The conflict test then proved that no output value can satisfy LM-001 and LM-009 at the
+        failing step, which is why a requirement correction, and not a code fix, is proposed.
+\end{description}
+
+\subsection{Code fault: LM-011}
+\screenshot{04_feedback.png}{Feedback page for LM-011: ranked lines, two-step test and proposed code diff.}
+{Feedback for LM-011: the faulty line ranked first and a validated code fix.}
+
+For the seeded fault in \code{lm\_fault\_LM011.c} (Figure~\ref{fig:04_feedback.png}), the analysis of LM-011 ranks the
+faulty line 57 first, produces a two-step regression test (the 60-second timer expires, then the emergency button is
+pressed), and proposes the validated fix
+\begin{lstlisting}
+-    if (in->timer_120sec_expire) {
++    if (in->timer_120sec_expire || in->emergency_button) {
+\end{lstlisting}
+which is described in detail in Chapter~\ref{ch:example}.
+
+\subsection{Engineer decision}
+Below each proposal, the engineer enters a \textbf{note} and clicks \textbf{Approve} or \textbf{Reject}. Approving a
+code fix writes the fixed source and keeps a backup of the previous file; approving a requirement correction stores
+the new requirement in the Accepted list. Rejecting changes nothing. Every decision is recorded with the time and the
+note. Example notes:
+\begin{itemize}
+  \item \emph{Approve (LM-001):} ``Real conflict between LM-001 and LM-009 when start and emergency are pressed
+        together. Emergency exception is correct. Send to the requirements engineer for SRS update.''
+  \item \emph{Approve (LM-011):} ``Valve 2 now closes on emergency. Regression test passes, no other requirement
+        broken. Approved for the next build.''
+\end{itemize}
+
+% =====================================================================
+\section{Other Pages}
+\screenshot{06_overview.png}{Overview page: summary tiles, pipeline stages and tool status.}
+{Overview page.}
+The Overview page shows the number of tools ready, the accepted requirements, the share of LLM output accepted by
+FRET and the requirements with a code mismatch; the six pipeline stages (green when working); the status of each tool
+on the workstation; and the latest actions.
+
+\screenshot{07_evaluation.png}{Evaluation page: SRS to FRETish results and fault-seeding results.}
+{Evaluation page.}
+The Evaluation page shows the measured results of the converter and of fault seeding, with the data behind them.
+
+\screenshot{08_assistant.png}{Assistant page: answer to ``Why does LM-001 fail?''.}
+{Assistant page.}
+The Assistant page lets the engineer ask questions in plain English. It uses the same local AI and answers from the
+project description and the latest measured results; for example, to ``Why does LM-001 fail?'' it answered that
+LM-001 conflicts with LM-009 when the start and emergency buttons are pressed together.
+
+\screenshot{05_audit.png}{Audit log page: every action with its time.}
+{Audit log page.}
+The Audit log lists every action with its time: conversions, accepted requirements, checks, builds, proposals,
+decisions and assistant questions. It is the evidence trail for certification.
+
+% =====================================================================
+\section{Summary of the Demonstration}
+\begin{table}[htbp]
+\centering
+\caption{What each part of the demonstration showed.}
+\begin{tabularx}{\textwidth}{l L}
+\toprule
+\textbf{Screen} & \textbf{Shown}\\
+\midrule
+Requirements & Two aircraft requirements in English were converted by the local AI on the first attempt,
+               accepted by NASA FRET and approved by the engineer.\\
+Code check & 12 requirements were checked on 8,105 steps; a conflict between LM-001 and LM-009 was found.\\
+Monitors \& Shield & NASA Ogma and Copilot generated the monitors; the Shield blocked every violation caused by
+                     seeded faults, in 0.17 $\mu$s per step, with 99.99\% agreement with an independent checker.\\
+Feedback & The conflict was identified as a requirement problem and a corrected requirement was proposed; a code fault
+           was located on the right line and fixed, with a short regression test.\\
+Assistant, Audit log & Questions in plain English; a complete record of every decision.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\chapter{Testing}
+\label{ch:testing}
+
+VeriShield is itself software that a certification engineer must be able to trust. Its components therefore have an
+automated test suite, run with pytest. This chapter describes what the tests cover. At the end of the project all
+83 tests passed.
+
+\section{Test Suite Overview}
+\begin{table}[h]
+\centering
+\caption{Automated tests per file.}
+\label{tab:tests}
+\begin{tabularx}{\textwidth}{l c L}
+\toprule
+\textbf{File} & \textbf{Tests} & \textbf{What is tested}\\
+\midrule
+\code{test\_srs2fret.py} & 46 & FRETish checker, canonical comparison, LLM output cleaning, retry and repair logic\\
+\code{test\_shield\_feedback.py} & 20 & Fallback derivation, monitor formulas, Shield generation, since patch,
+instrumentation, slicing, conflict test, end-to-end feedback loop\\
+\code{test\_ptltl.py} & 9 & Past-time operators on hand-computed traces; parsing of all FRET formulas\\
+\code{test\_fret\_bridge.py} & 4 & NASA FRET formaliser wrapper\\
+\code{test\_tracecheck.py} & 4 & Trace generation, requirement--code check, detection of a seeded fault\\
+\midrule
+\textbf{Total} & \textbf{83} & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Tests Against NASA's Own Data}
+Several tests compare VeriShield with the NASA tools rather than with expectations written by hand:
+\begin{itemize}
+  \item the FRETish checker accepts all 198 requirements written by FRET's authors;
+  \item every ground-truth requirement uses only variables from its project's variable list;
+  \item the formaliser wrapper reproduces the example in FRET's command-line documentation;
+  \item the formaliser wrapper reproduces every past-time formula stored in FRET's Liquid Mixer export;
+  \item the ptLTL evaluator parses every past-time formula that FRET produces for the case studies.
+\end{itemize}
+
+\section{Tests of Logic and Generation}
+\begin{itemize}
+  \item Each temporal operator (Y, Z, H, O, bounded H and O, S, SI, T) is evaluated on traces whose result was
+        computed by hand.
+  \item Monitoring the per-step body finds the same first violation as the full \code{H} formula, for all 12 Liquid
+        Mixer requirements on many traces.
+  \item Fallbacks are derived correctly for each rule in Table~\ref{tab:fallback}, and no fallback is derived when the
+        response does not name an output.
+  \item The generated Shield applies the highest-priority requirement last and contains its guard handler.
+  \item The since correction replaces the imported function, inserts the standard definition, and is idempotent.
+\end{itemize}
+
+\section{Tests of the LLM Interface Without the LLM}
+The LLM is slow and its output varies, so tests replace it with a function that returns prepared answers. This makes
+the logic around the LLM testable:
+\begin{itemize}
+  \item an answer with an unknown variable is rejected and the error is returned to the model;
+  \item a rejection by the external validator (FRET) is returned to the model;
+  \item retries use temperatures 0, 0.4 and 0.7;
+  \item the boolean repair changes only boolean variables and is recorded;
+  \item when the LLM gives no usable fix, template repair still finds the correct fix for a seeded fault, the
+        localiser ranks the faulty line first, and the regression test has at most three steps;
+  \item for a true conflict, a valid requirement correction is accepted;
+  \item for an ordinary code fault, a requirement correction offered by the LLM is \emph{not} accepted.
+\end{itemize}
+
+\section{Dashboard Tests}
+Each dashboard page was loaded with Streamlit's testing framework, and the Code check and ``load FRET example''
+interactions were executed; no page raised an exception. This test is run as a separate script because it starts
+the full application.
+
+\section{Evaluation Runs as System Tests}
+The evaluation scripts in Chapter~\ref{ch:results} exercise the complete system on many inputs. Several defects in
+VeriShield were found this way and corrected during the project: the checker accepting comparisons with
+\code{true}/\code{false}, a reserved function name in the prompt, retries that repeated the same answer, the Shield
+priority problem and the requirement correction offered for a code fault. These are described where they occur,
+because they show why each part of the design is needed.
+
+\chapter{Results}
+\label{ch:results}
+
+This chapter reports the measured results of every stage. All numbers come from result files in
+\code{eval/results/} produced by the evaluation scripts; none is estimated. Where a number did not meet the target
+set in the proposal, this is stated together with the reason.
+
+\section{SRS to FRETish Conversion}
+\subsection{Overall results}
+The converter was evaluated on the 61 FRET requirements that have plain-English text
+(Chapter~\ref{ch:srs2fret}). Table~\ref{tab:res-srs} compares the first complete run with the final run, after the
+checker typing correction, the retry temperatures, the prompt rules and the boolean repair.
+\begin{table}[h]
+\centering
+\caption{SRS$\rightarrow$FRETish results on 61 requirements.}
+\label{tab:res-srs}
+\begin{tabularx}{\textwidth}{L c c}
+\toprule
+\textbf{Measure} & \textbf{First run} & \textbf{Final run}\\
+\midrule
+Accepted by NASA FRET & 73.8\% & \textbf{83.6\%}\\
+\quad of which needed the boolean repair & -- & 8.2\%\\
+Same FRET formula as the hand-written requirement & 14.8\% & \textbf{23.0\%}\\
+Exact text match (canonical form) & 16.4\% & 24.6\%\\
+Mean attempts per requirement & 1.52 & 1.44\\
+Mean time per requirement & 15.3\,s & 16.0\,s\\
+\bottomrule
+\end{tabularx}
+\end{table}
+The model ran on the CPU. The first request takes longer because the model is loaded into memory; later
+requests usually took 3 to 15 seconds.
+
+\subsection{Results per project}
+\begin{table}[h]
+\centering
+\caption{Final SRS$\rightarrow$FRETish results per project.}
+\label{tab:res-srs-proj}
+\begin{tabular}{l c c c}
+\toprule
+\textbf{Project} & \textbf{Requirements} & \textbf{Accepted by FRET} & \textbf{Same formula}\\
+\midrule
+Liquid\_mixer & 11 & 91\% & 81.8\%\\
+LM\_requirements (LMCPS) & 38 & 87\% & 13.2\%\\
+FSM & 12 & 67\% & 0.0\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Results per part of the sentence}
+\begin{table}[h]
+\centering
+\caption{Share of LLM outputs in which each part equals FRET's requirement.}
+\begin{tabular}{l c}
+\toprule
+\textbf{Part} & \textbf{Match rate}\\
+\midrule
+Component & 83.6\%\\
+Scope & 77.0\%\\
+Condition & 63.9\%\\
+Timing & 44.3\%\\
+Response & 34.4\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Discussion}
+The proposal set no numeric target for this stage, only that its accuracy be measured against FRET's examples.
+Three observations explain the numbers.
+
+\textbf{The result depends strongly on how clear the input is.} The Liquid Mixer requirements describe one trigger
+and one action each, and the variable names follow the words of the text closely. Here the converter produced the
+same formula as FRET's authors for 81.8\% of the requirements. The LMCPS requirements are long engineering texts
+about autopilots, regulators and matrix computations, often with conditions and limits that are only implied; there
+the share falls to 13.2\%.
+
+\textbf{Missing information cannot be recovered.} In the FSM project, the plain text says, for example, ``The
+autopilot shall change states from TRANSITION to STANDBY when the pilot is in control''. FRET's requirement uses two
+variables, \code{state} (the current state, an input) and \code{STATE} (the next state, an output), and states the
+transition as
+\code{FSM shall always satisfy (standby \& state = ap\_transition\_state) => STATE = ap\_standby\_state}. FRET's data
+gives no description for these variables, so nothing tells the model which of the two names is the current state.
+The model also often dropped the ``from state'' condition. No FSM output produced the same formula. This is a
+limitation of the input, and it is exactly the kind of case in which the engineer's review is needed.
+
+\textbf{Timing and response are the hardest parts.} Choosing between \code{immediately}, \code{always} and
+\code{until}, and writing the exact response expression, require the most interpretation of the text. Scope and
+component are usually stated explicitly.
+
+The formula match is a lower bound on correct meaning: two different formulas can express the same requirement.
+The real share of correct conversions is therefore at least 23.0\%.
+
+\section{FRET Formaliser on Windows}
+\begin{itemize}
+  \item 197 of 198 case-study requirements were formalised; the one failure uses the reserved name \code{T}.
+  \item For the Liquid Mixer project, every formula equals the formula stored in FRET's export file.
+  \item One call for a batch of sentences takes about one second, most of which is the start of Node.js.
+\end{itemize}
+
+\section{Requirement--Code Check}
+On the original Liquid Mixer controller the check ran 221 traces with 8{,}105 steps in 3.6 seconds. Eleven of the
+twelve requirements held on every trace. LM-001 failed on 36 traces, all at steps where the start and emergency
+buttons became true together. This is the conflict between LM-001 and LM-009 described in
+Chapter~\ref{ch:reqcode}.
+
+\section{Fault Detection}
+\begin{table}[h]
+\centering
+\caption{Fault seeding results (57 mutants, 221 traces each).}
+\label{tab:res-mut}
+\begin{tabular}{l c}
+\toprule
+\textbf{Status} & \textbf{Mutants}\\
+\midrule
+Killed (new requirement violation) & 38\\
+Survived (behaviour changed, no requirement violated) & 17\\
+Equivalent (identical outputs on every trace) & 2\\
+Invalid (does not compile) & 0\\
+\midrule
+\textbf{Detection rate} = killed / (killed + survived) & \textbf{69.1\%}\\
+\bottomrule
+\end{tabular}
+\end{table}
+\textbf{Target: $\geq$ 90\%. Not met.} All 17 surviving mutants have the same effect: they make an output true at a
+step where it should be false. Examples are:
+\begin{itemize}
+  \item initialising \code{valve\_0\_on} to \code{true} instead of \code{false}, so that valve 0 is open before
+        anything has been pressed;
+  \item replacing \code{\&\&} by \code{||} in the start-button condition, so that valve 0 opens whenever the tank is
+        not at level 1;
+  \item deleting the statement that writes \code{timer\_60sec\_start}, so that the output keeps an undefined value.
+\end{itemize}
+FRET's Liquid Mixer requirements say only what must happen when something occurs (``when X, do Y''). None says that
+an output must stay off otherwise (``do Y \emph{only} when X''). The 17 faults therefore break no written
+requirement, and no requirement-based check could detect them. The detection rate measures the completeness of the
+requirements as much as the quality of the check. Chapter~\ref{ch:findings} discusses this.
+
+\section{Shield}
+\begin{table}[h]
+\centering
+\caption{Shield results on the original controller and 38 faulty versions, 221 traces each.}
+\label{tab:res-shield}
+\begin{tabularx}{\textwidth}{L c}
+\toprule
+\textbf{Measure} & \textbf{Result}\\
+\midrule
+Program versions $\times$ traces & 39 $\times$ 221\\
+(Requirement, trace) violations on raw outputs & 8{,}131\\
+Violations removed by the Shield & 6{,}893 (\textbf{84.8\%})\\
+Violations removed, outside the LM-001/LM-009 conflict & \textbf{100\%}\\
+Agreement of Copilot monitors with the independent evaluator & \textbf{99.99\%} of 3{,}793{,}140 step checks\\
+Monitor + Shield time per step: mean & \textbf{170 ns}\\
+Monitor + Shield time per step: 99th percentile & \textbf{0.5 $\mu$s}\\
+Monitor + Shield time per step: maximum & 2.0 ms (single operating-system interruption)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Block rate}
+\textbf{Target: $\geq$ 95\%. Met for every violation outside the requirement conflict; 84.8\% overall.} Every
+violation that remained in the released outputs, in every program version, was a violation of LM-001 at a step
+where start and emergency occurred together. At these steps the Shield gives priority to LM-009 by design and keeps
+valve 0 closed. For the same reason, priority enforcement created 166 new LM-001 violations in faulty versions that
+had (wrongly) opened valve 0 at such steps. These are not failures of the Shield: they are the consequence of a
+requirement conflict, and they disappear when the corrected LM-001 proposed by the feedback loop is used.
+
+\subsection{Monitor agreement}
+The two checkers are implemented independently: one is Copilot's generated C code, the other VeriShield's Python
+evaluator. Their agreement on 99.99\% of 3.8 million step checks gives confidence in both. Before the
+\emph{since} correction (Section~\ref{sec:sincepatch}), the agreement was 84.6\%.
+
+\subsection{Latency}
+The mean of 170 nanoseconds per step for 12 monitors, 4 guards and the Shield is negligible compared with typical
+control periods of milliseconds. The single maximum of 2.0 ms was caused by Windows interrupting the process and is
+not a property of the code, which has no data-dependent loops; on a real-time operating system such interruptions
+are controlled. The 99th percentile (0.5 $\mu$s) is the representative value.
+
+\section{Fault Localisation}
+\begin{table}[h]
+\centering
+\caption{Rank of the faulty line among the lines proposed by the localiser (38 killed mutants).}
+\label{tab:res-loc}
+\begin{tabular}{l c c c}
+\toprule
+\textbf{Fault group} & \textbf{Top-1} & \textbf{Top-3} & \textbf{Top-5}\\
+\midrule
+All faults, exact line ($n=38$) & 34.2\% & 44.7\% & 50.0\%\\
+Faults that change a line ($n=24$) & 54.2\% & \textbf{70.8\%} & 79.2\%\\
+Deleted statements, adjacent line ($n=14$) & 0.0\% & 0.0\% & 7.1\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+For faults that change a line (operators, constants, negations), the faulty line was among the first three proposed
+lines in 70.8\% of cases. By fault type, boolean-constant faults were found in the top three in all 8 cases,
+negation faults in 6 of 10 and logical-operator faults in 3 of 6. Deleted statements were almost never located,
+because no line of code remains to be executed or scored; this is a known limitation of coverage-based localisation.
+
+\section{Fix Proposals}
+\begin{table}[h]
+\centering
+\caption{Results of the feedback loop on 38 killed mutants.}
+\label{tab:res-fix}
+\begin{tabularx}{\textwidth}{L c}
+\toprule
+\textbf{Measure} & \textbf{Result}\\
+\midrule
+Valid code fix, all faults & 16 / 38 (42.1\%)\\
+\quad faults that change a line & \textbf{16 / 24 (66.7\%)}\\
+\quad deleted statements & 0 / 14\\
+Fixes produced by the local LLM & 9\\
+Fixes produced by template repair & 7\\
+Fixes identical to the original code & 4\\
+Requirement correction proposed & 1\\
+No valid proposal & 21\\
+Mean length of the regression test & 1.3 steps\\
+\bottomrule
+\end{tabularx}
+\end{table}
+A fix was counted only if it compiled, made the regression test pass, made the violated requirement hold on all 221
+traces and caused no new failure of any other requirement. Twelve of the 16 valid fixes differ from the original
+code but satisfy all requirements on all traces; they are alternative correct implementations. The 7B LLM produced
+more than half of the valid fixes; template repair covered most of the remaining ones.
+
+The one requirement correction was proposed for mutant M057, which deletes the statement \code{prev = *in;}. Without
+it, rising edges are computed wrongly and LM-001 fails. On the regression trace, start and emergency occur together,
+so the conflict test correctly reported the real LM-001/LM-009 conflict, and the loop proposed the same correction of
+LM-001 as for the original controller. The code defect itself remained. This case shows why every proposal goes to
+an engineer.
+
+For the LM-001/LM-009 conflict on the original controller, the proposed corrected requirement was accepted by NASA
+FRET and the controller satisfies it on all 221 traces.
+
+\section{Summary Against the Proposal Targets}
+\begin{table}[h]
+\centering
+\caption{Measured results against the targets in the proposal.}
+\label{tab:res-summary}
+\begin{tabularx}{\textwidth}{L l L}
+\toprule
+\textbf{Target} & \textbf{Result} & \textbf{Status}\\
+\midrule
+Measure SRS$\rightarrow$FRETish accuracy & 83.6\% valid, 23.0\% same formula & Measured\\
+Detect $\geq$ 90\% of seeded mismatches & 69.1\% & Not met: incomplete requirements\\
+Block $\geq$ 95\% of seeded violations & 100\% outside the conflict, 84.8\% overall & Met outside the conflict\\
+Measure monitor latency & 170 ns mean, 0.5 $\mu$s p99 & Measured\\
+Measure tracing to requirement / code & requirement: direct; code: 70.8\% top-3 & Measured\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Status of the VeriShield Requirements}
+All functional requirements FR-01 to FR-16 (Table~\ref{tab:fr}) and all non-functional requirements NFR-01 to
+NFR-08 (Table~\ref{tab:nfr}) are implemented. Each violation is traced directly to its requirement, because every
+monitor and every check is generated per requirement.
+
+\chapter{Findings and Discussion}
+\label{ch:findings}
+
+Besides the measurements, building and evaluating VeriShield produced findings that are useful for certification
+practice in their own right. This chapter discusses them.
+
+\section{Finding 1: A Conflict in NASA's Example Requirements}
+\subsection{What was found}
+The Liquid Mixer requirements LM-001 (``when the start button is pressed, open valve 0 if the tank is not at
+level 1'') and LM-009 (``when the emergency button is pressed, close valve 0'') cannot both be satisfied at a step
+where both buttons become pressed together. VeriShield found this in three independent ways:
+\begin{enumerate}
+  \item the requirement--code check reported LM-001 as violated on 36 traces, all with simultaneous start and
+        emergency;
+  \item the feedback loop found that every code fix for LM-001 broke LM-002 or LM-009, and the conflict test
+        confirmed that no output value satisfies both requirements at that step;
+  \item the Shield evaluation showed that every remaining violation was of this kind.
+\end{enumerate}
+FRET's own realizability analysis also lists LM001 and LM009 as a conflicting pair.
+
+\subsection{Why it matters}
+Requirements conflicts are among the most expensive defects in safety-critical development, because they are
+usually discovered late, during integration or testing, and then resolved by programmers making undocumented
+choices. Here the conflict was found automatically from the requirements and the code, with a concrete two-input
+example, and a correction was proposed that keeps the intent of LM-001 and makes the emergency explicit:
+\begin{lstlisting}[language=FRETish]
+when start_button liquid_mixer shall immediately satisfy
+     if (! liquid_level_1 & ! emergency_button) then valve_0
+\end{lstlisting}
+The decision to adopt it remains with the requirements engineer.
+
+\section{Finding 2: Semantic Mismatch Between Ogma and Copilot}
+\subsection{What was found}
+NASA Ogma translates FRET's past-time \emph{since} operator \code{p S q} directly into Copilot's library function
+\code{since}. The two do not have the same meaning. FRET's operator follows the standard definition used by NuSMV:
+$q$ held at some earlier step, and $p$ has held at every step since then. Copilot's library defines
+\code{since s1 s2 = eventuallyPrev (s2 ==> alwaysBeen s1)}, which requires $s1$ to have held since the
+\emph{beginning of the run} and becomes true as soon as $s2$ is false at any step. Every FRET requirement with
+``until'' timing uses \emph{since} in its past-time formula, so the generated monitors for these requirements
+checked a different property from the one the engineer wrote.
+
+\subsection{How it was found}
+The mismatch was not visible in any single tool. It became visible only because VeriShield compares two independent
+implementations of the same requirements at every step: the Copilot monitors and its own evaluator, whose semantics
+follow FRET's grammar and the standard definitions. The disagreement (84.6\% agreement instead of nearly 100\%) was
+traced to exactly the three requirements that use \emph{since}, then to the generated specification, and then to the
+library definition.
+
+\subsection{Why it matters}
+In a certification argument, a monitor generated by a qualified tool chain is often trusted to implement the
+requirement it was generated from. This finding shows that each link of a tool chain must be checked, and that
+cross-checking by an independent implementation is an effective way to do it. VeriShield applies a correction in the
+generated specification; the appropriate long-term solution is a change in Ogma's translation or in the library,
+which could be reported to the tool developers.
+
+\section{Finding 3: Requirements That Say Only ``When''}
+\subsection{What was found}
+17 of the 55 behaviour-changing faults (31\%) were not detected, and all of them make an output switch on when it
+should not. FRET's Liquid Mixer requirements state what must happen when an event occurs, but never that an output
+must otherwise stay off. A controller that opens valve 0 at random, as long as it also opens it on start and closes
+it on emergency, satisfies every written requirement.
+
+\subsection{Why it matters}
+In a real liquid mixer, an unexpected open valve can overflow a tank; in an aircraft, an unexpected actuator command
+can be much more serious. Safety requirements need both forms: ``when X, do Y'' and ``do Y only when X'' (or ``never
+do Y unless X''). Mutation testing turned this gap into a measurable number. The surviving mutants can be used to
+propose the missing requirements; this is listed as future work.
+
+\section{Finding 4: What the Evaluation Taught About the Tool Itself}
+Several design decisions in VeriShield exist because an evaluation run exposed a problem:
+\begin{itemize}
+  \item The FRETish checker originally accepted \code{x = false}. Comparing its verdicts with FRET's showed the
+        error, and the checker now enforces FRET's typing.
+  \item The prompt suggested \code{abs}, a name FRET reserves. Validation by FRET found this.
+  \item At temperature 0, retries repeated the same wrong answer; retries now use rising temperatures.
+  \item The first Shield could undo a high-priority fallback with a lower-priority one; guard monitors fix this.
+  \item An early feedback loop proposed to weaken a requirement for an ordinary code fault; the conflict test now
+        prevents this.
+\end{itemize}
+Each of these would have produced wrong evidence for an engineer if it had not been measured. The lesson is that an
+assurance tool must itself be evaluated systematically, and that its evaluation must use independent references.
+
+\section{Discussion: The Role of the Local LLM}
+A 7-billion-parameter model running on a laptop CPU was useful in two places: it produced FRETish that FRET accepted
+for 83.6\% of requirements, and it produced 9 of the 16 valid code fixes. It was not reliable enough to be trusted
+alone. Its value comes from the combination with formal tools: FRET rejects invalid requirements, the requirement--code
+check rejects wrong fixes, and the conflict test decides when a requirement may be changed. Within this framework,
+the LLM speeds up the engineer's work without lowering the strength of the evidence.
+
+\section{Discussion: Native Windows Deployment}
+FRET's documentation recommends WSL on Windows, and Ogma's documentation describes Linux and macOS installation.
+This project showed that the complete tool chain, including FRET's formaliser, Ogma, Copilot and the generated C
+monitors, can run natively on Windows 11 with GHCup, MSYS2 and Node.js. The main obstacle was Windows Smart App
+Control, which blocks unsigned executables; on a managed workstation this needs an administrator's decision or a
+signing policy.
+
+\chapter{Limitations and Threats to Validity}
+\label{ch:limitations}
+
+The results in this report must be read with the following limitations in mind.
+
+\section{Limitations of the Evaluation}
+\begin{description}
+  \item[One target program.] The requirement--code check, the Shield and the feedback loop were evaluated on one
+        controller with 12 boolean requirements. Numeric requirements (for example altitude or speed limits) are
+        supported by the checker, the evaluator and the fallback rules (clamping), but they were not measured on a
+        target program.
+  \item[Target written by the team.] The NASA repositories contain no program that implements a set of FRET
+        requirements, so the Liquid Mixer controller was written for this project. It may be easier to analyse than
+        industrial code. It was written to satisfy the requirements before faults were seeded, and its only
+        violation is the requirement conflict.
+  \item[Artificial faults.] Seeded faults are single, small syntactic changes. Real defects can be larger, can
+        involve several lines, or can be design errors.
+  \item[Lower-bound accuracy.] ``Same formula'' counts a conversion as correct only if FRET produces exactly the same
+        formula. Conversions with an equivalent but different formula are counted as wrong.
+  \item[LLM variation.] Results of the local LLM depend on the model, its version and sampling settings. The
+        converter used temperature 0 for the first attempt, so repeated runs are close but not guaranteed identical.
+\end{description}
+
+\section{Limitations of the Method}
+\begin{description}
+  \item[Shield history.] The Copilot monitors observe the controller's candidate outputs. When the Shield changes an
+        output, the changed value is not fed back into the monitors' history. For the Liquid Mixer requirements,
+        outputs appear in the formulas only at the current step, so this has no effect; requirements that refer to
+        earlier values of outputs would need a second monitoring pass.
+  \item[Fallback derivation.] Fallbacks are derived only for responses that assign or bound an output. Other
+        responses lead to a logged violation without an automatic fallback.
+  \item[Deleted statements.] Faults that delete a statement were neither located nor fixed. Coverage-based
+        localisation cannot point to code that is absent, and the repair templates do not insert new statements.
+  \item[Discrete time.] Requirements are evaluated per control step. Timing expressed in seconds is handled as a
+        number of steps; the mapping to real time depends on the control period.
+  \item[Trace coverage.] Trace testing can show that a requirement is violated, but cannot prove that it holds for
+        all inputs. A requirement that holds on 221 traces may still fail on an input sequence that was not
+        generated.
+\end{description}
+
+\section{Limitations of the Environment}
+\begin{description}
+  \item[Smart App Control.] Running unsigned binaries (GHC, Ogma, compiled programs) required turning off Windows
+        Smart App Control. On a managed workstation, a code-signing policy or an administrator's exception would be
+        needed instead.
+  \item[Operating-system timing.] Latency was measured on a general-purpose operating system, where the process can
+        be interrupted. The single maximum of 2.0 ms reflects this; worst-case execution time on the target hardware
+        was not analysed.
+\end{description}
+
+\section{Threats to Validity}
+\begin{description}
+  \item[Internal validity.] The independent evaluator and the Copilot monitors could share a misunderstanding of
+        FRET's semantics. This risk is reduced because the evaluator was tested against hand-computed traces and
+        follows FRET's grammar, and because the monitors are generated by NASA's tools.
+  \item[External validity.] The Liquid Mixer controller is small and boolean. The results on fault detection and
+        repair may differ for larger programs with numeric data and more complex control flow.
+  \item[Construct validity.] Detection rate depends on the requirements as much as on the check. A low detection
+        rate can mean incomplete requirements (as observed) rather than a weak check.
+\end{description}
+
+\chapter{Conclusion and Future Work}
+\label{ch:conclusion}
+
+\section{Conclusion}
+This project set out to join NASA's FRET, Copilot and Ogma into one offline loop that takes requirements from plain
+text to enforced runtime monitors, and to add what certification work needs and the tools do not provide: input from
+plain SRS text, a check of the code against the requirements, active protection, and tracing of violations to a
+proposed correction. All of these parts were built, tested with 83 automated tests and evaluated.
+
+The main results are:
+\begin{itemize}
+  \item The complete NASA tool chain runs natively on Windows 11, without WSL, virtual machines, cloud services or
+        internet access, including FRET's original formaliser, Ogma and Copilot.
+  \item A local 7B language model, combined with FRET's formaliser as validator, produced FRETish accepted by FRET for
+        83.6\% of the 61 test requirements, and the same formula as FRET's authors for 23.0\% overall and 81.8\% for
+        the Liquid Mixer project.
+  \item The requirement--code check and fault seeding detected 69.1\% of behaviour-changing faults; all undetected
+        faults were cases that the requirements do not forbid.
+  \item The Shield, built on Copilot monitors generated by Ogma, removed every violation outside one requirement
+        conflict, at 170 nanoseconds per step, and its monitors agreed with an independent evaluator on 99.99\% of
+        3.8 million step checks.
+  \item The feedback loop located the faulty line in the top three for 70.8\% of faults that change a line, produced
+        validated fixes for 66.7\% of them with regression tests of 1.3 steps on average, and correctly distinguished
+        a requirement conflict from a code fault.
+\end{itemize}
+
+Beyond these numbers, the work found a conflict in NASA's Liquid Mixer requirements, a semantic mismatch between
+Ogma's translation of the \emph{since} operator and Copilot's library, and evidence that ``when'' requirements
+without ``only when'' counterparts leave many faults undetectable. These findings show the main value of an
+integrated loop: problems that no single tool can see become visible when requirements, code, monitors and an
+independent checker are compared with each other.
+
+The design principle that made the results trustworthy is that the language model only proposes, while formal tools
+check and the engineer decides. Every LLM output is validated by NASA FRET or by a full requirement check, a
+requirement can be corrected only when a true conflict is proven, and nothing is applied without approval and an
+audit record.
+
+\section{Future Work}
+\begin{enumerate}
+  \item \textbf{More and larger targets.} Evaluate on controllers with numeric requirements, such as aircraft and UAV altitude,
+        speed and geofence limits, and on code supplied by a design agency.
+  \item \textbf{Missing-requirement proposals.} Use surviving mutants to propose ``only when'' requirements
+        automatically, and measure how much they raise the detection rate.
+  \item \textbf{Shield history.} Feed the released outputs back into the monitors' history with a second monitoring
+        pass, so that requirements that refer to earlier outputs are handled exactly.
+  \item \textbf{Report the since mismatch.} Report the translation issue to the Ogma and Copilot developers so that it
+        can be corrected at its source.
+  \item \textbf{Stronger language models.} Evaluate larger local models or a model fine-tuned on FRETish, and compare
+        the effect on accuracy and fix rate.
+  \item \textbf{Formal proof.} Use bounded model checking to prove requirements for all inputs up to a depth, as a
+        complement to trace testing.
+  \item \textbf{Deployment.} Integrate the Shield into NASA cFS or ROS~2 applications through Ogma's templates, and
+        test it with flight-controller hardware and worst-case execution-time analysis.
+  \item \textbf{Certification evidence.} Generate DO-178C-style traceability and verification reports directly from
+        the proposal and audit records.
+\end{enumerate}
+
+\section{Source Code}
+The complete source code of VeriShield, including the evaluation scripts, the target program, the tests and this
+report, is available at:
+\begin{center}
+\url{https://github.com/rekhanadhya022/verishield.git}
+\end{center}
+
+
+\appendix
+\chapter{Demonstration Procedure}
+\label{app:demo}
+
+This appendix gives the procedure used to demonstrate VeriShield. It takes about ten minutes.
+
+\section*{Preparation}
+\begin{enumerate}
+  \item Start the Ollama application, so that the local LLM is available.
+  \item Open PowerShell in the project folder and run:
+\begin{lstlisting}
+powershell -ExecutionPolicy Bypass -File run_demo.ps1
+\end{lstlisting}
+        The script checks Ollama, builds the monitors and the Shield, opens the browser at
+        \code{http://localhost:8501} and starts the dashboard. The PowerShell window must stay open.
+\end{enumerate}
+
+\section*{Steps}
+\begin{enumerate}
+  \item \textbf{Overview.} Show the six pipeline stages and the status of the tools. Point out that everything runs
+        offline on this workstation.
+  \item \textbf{Requirements.} Choose ``FRET example'', project \code{Liquid\_mixer}, and load it. Convert the
+        requirements (about one minute). In the Review tab, show for one requirement the FRETish line, the formula from
+        NASA FRET and FRET's reference requirement. Accept one requirement to show that nothing is used without
+        approval.
+  \item \textbf{Code check.} Run the check. Show that 12 requirements and 8{,}105 steps were checked, open LM-001 and
+        use the signal grid to show that start and emergency are pressed at the same step.
+  \item \textbf{Monitors \& Shield.} Show the fallback table, build the monitors and Shield, and open the generated
+        Copilot monitor. Show the evaluation: violations blocked, monitor agreement and time per step.
+  \item \textbf{Feedback.} Select requirement LM-011, upload \code{demo/lm\_fault\_LM011.c} (a controller with a seeded
+        fault) and click Analyse (about one minute). Show the faulty line ranked first, the two-step regression test
+        and the proposed code change. Approve it to show the decision and backup.
+  \item \textbf{Evaluation.} Show the measured results of the converter and of fault seeding.
+  \item \textbf{Audit log.} Show that every action of the demonstration was recorded with its time.
+\end{enumerate}
+
+% =====================================================================
+\chapter{Command Reference}
+\label{app:commands}
+All commands are run from the project folder in PowerShell, with the virtual environment active.
+\begin{lstlisting}[caption={VeriShield commands.}]
+python -m pytest tests -q                                  # all 83 tests
+streamlit run dashboard/app.py                             # dashboard
+
+python -m srs2fret.evaluate                                # SRS -> FRETish, 61 requirements
+python -m srs2fret.evaluate --rescore eval/results/srs2fret_X.json
+python -m reqcode.tracecheck targets/liquid_mixer          # requirement-code check
+python -m reqcode.mutate targets/liquid_mixer              # fault seeding
+python -m shield.build targets/liquid_mixer                # Ogma -> Copilot -> Shield
+python -m shield.evaluate targets/liquid_mixer             # Shield evaluation
+python -m feedback.propose targets/liquid_mixer LM-011 --source demo/lm_fault_LM011.c
+python -m feedback.eval_localize targets/liquid_mixer      # localisation accuracy
+python -m feedback.eval_fix targets/liquid_mixer           # fix evaluation
+\end{lstlisting}
+
+\section*{Result files}
+\begin{table}[h]
+\centering
+\caption{Result files in \code{eval/results/}.}
+\begin{tabularx}{\textwidth}{l L}
+\toprule
+\textbf{File prefix} & \textbf{Content}\\
+\midrule
+\code{srs2fret\_} & SRS$\rightarrow$FRETish summary and every row with all attempts\\
+\code{reqcode\_} & Requirement--code check: mismatches with traces\\
+\code{mutation\_} & Every mutant with its change, status and new violations\\
+\code{shield\_} & Shield results per program version, agreement, latency, fallback table\\
+\code{localize\_} & Rank of the faulty line for every killed mutant\\
+\code{fix\_} & Fix result for every killed mutant\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\chapter{Generated Artefacts}
+\label{app:artefacts}
+
+\section{Past-Time Formulas of the Liquid Mixer Requirements}
+The following formulas were produced by NASA FRET's formaliser through VeriShield's wrapper. They are identical to
+the formulas stored in FRET's own export.
+\begin{lstlisting}[caption={FRET past-time formulas (Liquid Mixer).}]
+LM-001 (H ((start_button & (Z (! start_button))) -> ((! liquid_level_1) -> valve_0)))
+LM-002 (H ((liquid_level_1 & (Z (! liquid_level_1))) -> (! valve_0)))
+LM-003 (H ((H (! liquid_level_1)) | (((! emergency_button) S ((! emergency_button)
+         & (liquid_level_1 & (Z (! liquid_level_1))))) -> ((! liquid_level_2) -> valve_1))))
+LM-004 (H ((liquid_level_2 & (Z (! liquid_level_2))) -> (! valve_1)))
+LM-005 (H ((liquid_level_2 & (Z (! liquid_level_2))) -> timer_60sec_start))
+LM-006 (H ((H (! liquid_level_2)) | (((! (timer_60sec_expire | emergency_button)) S
+         ((! (timer_60sec_expire | emergency_button)) & (liquid_level_2
+         & (Z (! liquid_level_2))))) -> stirring_motor)))
+LM-007 (H ((timer_60sec_expire & (Z (! timer_60sec_expire))) -> timer_120sec_start))
+LM-008 (H ((H (! timer_60sec_expire)) | (((! (timer_120sec_expire | emergency_button)) S
+         ((! (timer_120sec_expire | emergency_button)) & (timer_60sec_expire
+         & (Z (! timer_60sec_expire))))) -> valve_2)))
+LM-009 (H ((emergency_button & (Z (! emergency_button))) -> (! valve_0)))
+LM-010 (H ((emergency_button & (Z (! emergency_button))) -> (! valve_1)))
+LM-011 (H ((emergency_button & (Z (! emergency_button))) -> (! valve_2)))
+LM-012 (H ((emergency_button & (Z (! emergency_button))) -> (! stirring_motor)))
+\end{lstlisting}
+
+\section{Ogma-Generated Copilot Specification (Extract)}
+For requirement LM-009 and its priority guard, Ogma generated the following stream definitions and triggers.
+\code{notPreviousNot} is Ogma's translation of FRET's \code{Z} operator.
+\begin{lstlisting}[language=Haskell,caption={Extract of \code{Copilot.hs} generated by Ogma.}]
+emergency_button :: Stream (Bool)
+emergency_button = extern "emergency_button" Nothing
+
+valve_0 :: Stream (Bool)
+valve_0 = extern "valve_0" Nothing
+
+propLM_009 = ((emergency_button && (notPreviousNot (not emergency_button)))
+              ==> (not valve_0))
+propLM_009_G = (not (emergency_button && (notPreviousNot (not emergency_button))))
+
+spec = do
+  ...
+  trigger "handlerLM_009" (not propLM_009) []
+  trigger "handlerLM_009_G" (not propLM_009_G) []
+\end{lstlisting}
+
+\section{Example Proposal}
+For the seeded fault in \code{demo/lm\_fault\_LM011.c}, the feedback loop produced the following code change. The
+LLM's three attempts were rejected by validation; the change was produced by template repair and restores the
+original line.
+\begin{lstlisting}[caption={Proposed code change (unified diff).}]
+--- lm.c (current)
++++ lm.c (proposed)
+@@ -54,7 +54,7 @@
+     if (t60_rise && !(in->timer_120sec_expire || in->emergency_button)) {
+         drain = true;                                        /* LM-008 */
+     }
+-    if (in->timer_120sec_expire) {
++    if (in->timer_120sec_expire || in->emergency_button) {
+         drain = false;                                       /* LM-008 stop, LM-011 */
+     }
+\end{lstlisting}
+
+% =====================================================================
+\chapter{Source Code Availability}
+\label{app:source}
+The complete VeriShield project is published at
+\begin{center}
+\url{https://github.com/rekhanadhya022/verishield.git}
+\end{center}
+The repository contains the source of all modules, the target program, the test suite, the evaluation scripts, the
+build script for Ogma and Copilot, the demonstration files and this report. The NASA tools themselves are not
+included; their repositories and pinned commits are listed in \code{tools/VERSIONS.md}, and the setup is described in
+\code{README.md} and in Chapter~\ref{ch:environment}.
+
+
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{References}
+
+\bibitem{fretrepo} NASA, \emph{FRET: Formal Requirements Elicitation Tool}, source repository.
+\url{https://github.com/NASA-SW-VnV/fret}
+
+\bibitem{copilotrepo} \emph{Copilot: a stream-based runtime verification language}, source repository.
+\url{https://github.com/Copilot-Language/copilot}
+
+\bibitem{ogmarepo} NASA, \emph{Ogma: runtime monitoring application generator}, source repository.
+\url{https://github.com/nasa/ogma}
+
+\bibitem{fret2020} D.~Giannakopoulou, T.~Pressburger, A.~Mavridou and J.~Schumann, ``Generation of Formal
+Requirements from Structured Natural Language,'' in \emph{Requirements Engineering: Foundation for Software Quality
+(REFSQ)}, 2020.
+
+\bibitem{copilot2010} L.~Pike, A.~Goodloe, R.~Morisset and S.~Niller, ``Copilot: A Hard Real-Time Runtime Monitor,''
+in \emph{Runtime Verification (RV)}, 2010.
+
+\bibitem{simplex} L.~Sha, ``Using Simplicity to Control Complexity,'' \emph{IEEE Software}, vol.~18, no.~4, 2001.
+
+\bibitem{ltl} A.~Pnueli, ``The Temporal Logic of Programs,'' in \emph{18th Annual Symposium on Foundations of Computer
+Science}, 1977.
+
+\bibitem{ochiai} R.~Abreu, P.~Zoeteweij and A.~J.~C.~van~Gemund, ``On the Accuracy of Spectrum-based Fault
+Localization,'' in \emph{TAICPART-MUTATION}, 2007.
+
+\bibitem{mutation} Y.~Jia and M.~Harman, ``An Analysis and Survey of the Development of Mutation Testing,''
+\emph{IEEE Transactions on Software Engineering}, vol.~37, no.~5, 2011.
+
+\bibitem{genprog} C.~Le~Goues, T.~Nguyen, S.~Forrest and W.~Weimer, ``GenProg: A Generic Method for Automatic
+Software Repair,'' \emph{IEEE Transactions on Software Engineering}, vol.~38, no.~1, 2012.
+
+\bibitem{qwen} B.~Hui et al., ``Qwen2.5-Coder Technical Report,'' arXiv:2409.12186, 2024.
+
+\bibitem{ollama} Ollama, \emph{Run large language models locally}. \url{https://ollama.com}
+
+\bibitem{do178c} RTCA, \emph{DO-178C: Software Considerations in Airborne Systems and Equipment Certification}, 2011.
+
+\bibitem{nusmv} A.~Cimatti et al., ``NuSMV 2: An OpenSource Tool for Symbolic Model Checking,'' in \emph{Computer
+Aided Verification (CAV)}, 2002.
+
+\bibitem{streamlit} Streamlit, \emph{Streamlit documentation}. \url{https://docs.streamlit.io}
+
+\bibitem{spectacular} R.~S.~N and P.~N~R, \emph{Transformer-Based AI Test Case Generation and Validation for SRS
+Documents (SpecTacular AI)}, Internship Report, CEMILAC, 2025.
+
+\bibitem{verishield} R.~S.~N and P.~N~R, \emph{VeriShield source code}.
+\url{https://github.com/rekhanadhya022/verishield.git}
+
+\end{thebibliography}
+
+
+\end{document}

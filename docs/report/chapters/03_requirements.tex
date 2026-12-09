@@ -1,0 +1,111 @@
+\chapter{Requirements Analysis of VeriShield}
+\label{ch:requirements}
+
+Before designing the system, we analysed who would use it, in what environment, and what it must do. This
+chapter records the result of that analysis as requirements for VeriShield itself. Chapter~\ref{ch:results}
+returns to these requirements and states which were met.
+
+\section{Stakeholders and Users}
+\begin{itemize}
+  \item \textbf{Certification engineer (CEMILAC).} Reviews requirements and evidence, decides whether software is
+        acceptable, and must be able to see why a tool reached a conclusion.
+  \item \textbf{Software developer (design agency).} Receives reported mismatches and proposed fixes, and changes
+        the code.
+  \item \textbf{Requirements engineer.} Writes and maintains the SRS, and receives proposed requirement
+        corrections.
+  \item \textbf{System administrator.} Installs and maintains the tools on secured workstations without internet
+        access.
+\end{itemize}
+
+\section{Operating Environment and Constraints}
+\begin{enumerate}
+  \item The workstation is air-gapped after setup: no requirement, code or log may leave it, and no cloud service
+        may be used.
+  \item The workstation runs Windows 11. Installing a Linux environment (WSL or a virtual machine) may not be
+        allowed by local security policy.
+  \item The available hardware is a laptop-class machine (32 GB RAM, integrated GPU), so the language model must be
+        small enough to run locally.
+  \item The engineer must stay in control: tools may propose, but must not change requirements or code without
+        approval.
+\end{enumerate}
+
+\section{Use Cases}
+\begin{description}[style=nextline]
+  \item[UC-1 Formalise requirements.] The engineer loads SRS statements and variables, asks the system to convert
+        them to FRETish, reviews each result with its formal meaning, edits it if needed, and accepts or rejects it.
+  \item[UC-2 Check code against requirements.] The engineer selects a target program and runs the check. The
+        system reports every requirement that the program violates, with the failing input trace.
+  \item[UC-3 Build monitors and Shield.] The engineer reviews the fallback table and builds the monitored and
+        shielded program.
+  \item[UC-4 Analyse a violation.] The engineer selects a violated requirement. The system shows the ranked code
+        lines, a short regression test, and a validated fix or requirement correction. The engineer approves or
+        rejects it.
+  \item[UC-5 Review evidence.] The engineer reviews measured results and the audit log of all decisions.
+\end{description}
+
+\section{Functional Requirements}
+\begin{longtable}{p{1.5cm} p{12.5cm}}
+\caption{Functional requirements of VeriShield.}\label{tab:fr}\\
+\toprule
+\textbf{ID} & \textbf{Requirement}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Requirement}\\
+\midrule
+\endhead
+FR-01 & The system shall accept SRS input as typed text, a text file or a PDF file.\\
+FR-02 & The system shall split the input into individual requirement statements.\\
+FR-03 & The system shall generate one FRETish sentence per statement using a local LLM.\\
+FR-04 & The system shall reject FRETish that fails the grammar check, uses unknown variables, or is rejected by NASA
+        FRET, and shall retry at most three times with the error as feedback.\\
+FR-05 & The system shall show the FRET formula of each sentence and let the engineer accept, edit or reject it.\\
+FR-06 & The system shall run the target C code on random and simultaneous-edge input traces and report each
+        requirement violated, with trace and step.\\
+FR-07 & The system shall seed faults into the target code and measure how many are detected.\\
+FR-08 & The system shall generate Copilot C99 monitors from the requirements through NASA Ogma.\\
+FR-09 & The Shield shall block a violating output and apply the fallback value in the same step.\\
+FR-10 & When two fallbacks conflict, the Shield shall apply the higher-priority one.\\
+FR-11 & The system shall rank the code lines most likely to cause a violation.\\
+FR-12 & The system shall produce a minimised regression test that fails on the current code.\\
+FR-13 & The system shall propose a code fix and accept it only if it compiles, the regression test passes, and no
+        requirement gets new failures.\\
+FR-14 & The system shall propose a requirement correction only for a true requirement conflict.\\
+FR-15 & The system shall apply a fix only after engineer approval, keeping a backup and an audit record.\\
+FR-16 & The system shall provide a local dashboard for all steps and show measured results.\\
+\bottomrule
+\end{longtable}
+
+\section{Non-Functional Requirements}
+\begin{longtable}{p{1.5cm} p{12.5cm}}
+\caption{Non-functional requirements of VeriShield.}\label{tab:nfr}\\
+\toprule
+\textbf{ID} & \textbf{Requirement}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Requirement}\\
+\midrule
+\endhead
+NFR-01 & The system shall operate without an internet connection after setup.\\
+NFR-02 & No requirement, code or log data shall leave the workstation.\\
+NFR-03 & The system shall run natively on Windows 11, without WSL or virtual machines.\\
+NFR-04 & Monitor and Shield code shall run in constant time and memory per step.\\
+NFR-05 & The time of monitors and Shield per step shall be measured and reported.\\
+NFR-06 & Every LLM output shall be validated by a tool and approved by an engineer before use.\\
+NFR-07 & Results shall be reproducible: tool versions are pinned, random traces use fixed seeds, and results are
+         stored as JSON.\\
+NFR-08 & The system shall have automated tests for its components.\\
+\bottomrule
+\end{longtable}
+
+\section{Evaluation Targets from the Proposal}
+The internship proposal set four evaluation targets:
+\begin{enumerate}
+  \item measure the accuracy of SRS$\rightarrow$FRETish against FRET's hand-written examples;
+  \item detect at least 90\% of seeded requirement--code mismatches;
+  \item block at least 95\% of seeded violations with the Shield, and measure monitor latency;
+  \item measure how correctly violations are traced to requirement and code location.
+\end{enumerate}
+Chapter~\ref{ch:results} reports the measured value for each target, including the targets that were not fully
+met and the reasons.

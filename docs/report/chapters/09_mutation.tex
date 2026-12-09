@@ -1,0 +1,63 @@
+\chapter{Module 4: Fault Seeding}
+\label{ch:mutation}
+
+To measure how well VeriShield finds, blocks, locates and fixes faults, faults must be present whose location and
+nature are known. This chapter describes how such faults were created automatically by mutation, and how each
+faulty version is classified.
+
+\section{Mutation Operators}
+A mutant is a copy of the controller with exactly one small change. Five operators were implemented
+(\code{reqcode/mutate.py}). Comments, strings and preprocessor lines are excluded, so only executable code is
+changed.
+\begin{table}[h]
+\centering
+\caption{Mutation operators and the number of mutants each produced for the Liquid Mixer controller.}
+\label{tab:mutops}
+\begin{tabularx}{\textwidth}{l L c}
+\toprule
+\textbf{Operator} & \textbf{Change} & \textbf{Mutants}\\
+\midrule
+Logical operator & \code{\&\&} $\leftrightarrow$ \code{||} & 15\\
+Boolean constant & \code{true} $\leftrightarrow$ \code{false} & 12\\
+Negation removed & \code{!x} $\rightarrow$ \code{x} & 10\\
+Statement deleted & an assignment statement is commented out & 20\\
+Relational operator & \code{<}, \code{<=}, \code{>}, \code{>=}, \code{==}, \code{!=} replaced & 0\\
+\midrule
+\textbf{Total} & & \textbf{57}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+The Liquid Mixer controller uses only boolean signals, so it contains no relational operators and the relational
+operator produced no mutants. These operators model typical defects: a wrong logical connective, a wrong initial or
+assigned value, a forgotten negation, and a missing statement.
+
+\section{Classification}
+Each mutant is compiled and checked with the same 221 traces as the original controller. The set of failing
+(requirement, trace) pairs of the original is the baseline; the known LM-001 conflict is part of it. A mutant is
+classified as:
+\begin{description}
+  \item[Killed] it produces at least one failing (requirement, trace) pair that is not in the baseline: the check
+        found the fault;
+  \item[Survived] its outputs differ from the original on at least one trace, but no new requirement failure
+        appears: the behaviour changed, yet no requirement forbids the change;
+  \item[Equivalent] its outputs are identical to the original on every trace: no test based on these outputs can
+        distinguish it;
+  \item[Invalid] it does not compile.
+\end{description}
+The \textbf{detection rate} is killed / (killed + survived), the share of behaviour-changing faults that the check
+finds. Equivalent mutants are excluded because no method could detect them.
+
+\section{Use of the Mutants}
+The killed mutants are used three times in the evaluation:
+\begin{enumerate}
+  \item as the faulty programs for the Shield evaluation (Chapter~\ref{ch:shield});
+  \item as faults whose line is known, for the fault-localisation evaluation (Chapter~\ref{ch:feedback});
+  \item as faults to be repaired, for the fix evaluation (Chapter~\ref{ch:feedback}).
+\end{enumerate}
+The surviving mutants are analysed separately, because they show which behaviour the requirements do not
+constrain (Chapter~\ref{ch:findings}).
+
+\section{Performance}
+Running all 57 mutants (compilation, 221 traces each, evaluation of 12 requirements) takes about two minutes on the
+workstation. Batching all traces of one mutant into a single process, instead of one process per trace, reduced
+the time of one check from several minutes to about 3.6 seconds.

@@ -1,0 +1,253 @@
+\chapter{Results}
+\label{ch:results}
+
+This chapter reports the measured results of every stage. All numbers come from result files in
+\code{eval/results/} produced by the evaluation scripts; none is estimated. Where a number did not meet the target
+set in the proposal, this is stated together with the reason.
+
+\section{SRS to FRETish Conversion}
+\subsection{Overall results}
+The converter was evaluated on the 61 FRET requirements that have plain-English text
+(Chapter~\ref{ch:srs2fret}). Table~\ref{tab:res-srs} compares the first complete run with the final run, after the
+checker typing correction, the retry temperatures, the prompt rules and the boolean repair.
+\begin{table}[h]
+\centering
+\caption{SRS$\rightarrow$FRETish results on 61 requirements.}
+\label{tab:res-srs}
+\begin{tabularx}{\textwidth}{L c c}
+\toprule
+\textbf{Measure} & \textbf{First run} & \textbf{Final run}\\
+\midrule
+Accepted by NASA FRET & 73.8\% & \textbf{83.6\%}\\
+\quad of which needed the boolean repair & -- & 8.2\%\\
+Same FRET formula as the hand-written requirement & 14.8\% & \textbf{23.0\%}\\
+Exact text match (canonical form) & 16.4\% & 24.6\%\\
+Mean attempts per requirement & 1.52 & 1.44\\
+Mean time per requirement & 15.3\,s & 16.0\,s\\
+\bottomrule
+\end{tabularx}
+\end{table}
+The model ran on the CPU. The first request takes longer because the model is loaded into memory; later
+requests usually took 3 to 15 seconds.
+
+\subsection{Results per project}
+\begin{table}[h]
+\centering
+\caption{Final SRS$\rightarrow$FRETish results per project.}
+\label{tab:res-srs-proj}
+\begin{tabular}{l c c c}
+\toprule
+\textbf{Project} & \textbf{Requirements} & \textbf{Accepted by FRET} & \textbf{Same formula}\\
+\midrule
+Liquid\_mixer & 11 & 91\% & 81.8\%\\
+LM\_requirements (LMCPS) & 38 & 87\% & 13.2\%\\
+FSM & 12 & 67\% & 0.0\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Results per part of the sentence}
+\begin{table}[h]
+\centering
+\caption{Share of LLM outputs in which each part equals FRET's requirement.}
+\begin{tabular}{l c}
+\toprule
+\textbf{Part} & \textbf{Match rate}\\
+\midrule
+Component & 83.6\%\\
+Scope & 77.0\%\\
+Condition & 63.9\%\\
+Timing & 44.3\%\\
+Response & 34.4\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Discussion}
+The proposal set no numeric target for this stage, only that its accuracy be measured against FRET's examples.
+Three observations explain the numbers.
+
+\textbf{The result depends strongly on how clear the input is.} The Liquid Mixer requirements describe one trigger
+and one action each, and the variable names follow the words of the text closely. Here the converter produced the
+same formula as FRET's authors for 81.8\% of the requirements. The LMCPS requirements are long engineering texts
+about autopilots, regulators and matrix computations, often with conditions and limits that are only implied; there
+the share falls to 13.2\%.
+
+\textbf{Missing information cannot be recovered.} In the FSM project, the plain text says, for example, ``The
+autopilot shall change states from TRANSITION to STANDBY when the pilot is in control''. FRET's requirement uses two
+variables, \code{state} (the current state, an input) and \code{STATE} (the next state, an output), and states the
+transition as
+\code{FSM shall always satisfy (standby \& state = ap\_transition\_state) => STATE = ap\_standby\_state}. FRET's data
+gives no description for these variables, so nothing tells the model which of the two names is the current state.
+The model also often dropped the ``from state'' condition. No FSM output produced the same formula. This is a
+limitation of the input, and it is exactly the kind of case in which the engineer's review is needed.
+
+\textbf{Timing and response are the hardest parts.} Choosing between \code{immediately}, \code{always} and
+\code{until}, and writing the exact response expression, require the most interpretation of the text. Scope and
+component are usually stated explicitly.
+
+The formula match is a lower bound on correct meaning: two different formulas can express the same requirement.
+The real share of correct conversions is therefore at least 23.0\%.
+
+\section{FRET Formaliser on Windows}
+\begin{itemize}
+  \item 197 of 198 case-study requirements were formalised; the one failure uses the reserved name \code{T}.
+  \item For the Liquid Mixer project, every formula equals the formula stored in FRET's export file.
+  \item One call for a batch of sentences takes about one second, most of which is the start of Node.js.
+\end{itemize}
+
+\section{Requirement--Code Check}
+On the original Liquid Mixer controller the check ran 221 traces with 8{,}105 steps in 3.6 seconds. Eleven of the
+twelve requirements held on every trace. LM-001 failed on 36 traces, all at steps where the start and emergency
+buttons became true together. This is the conflict between LM-001 and LM-009 described in
+Chapter~\ref{ch:reqcode}.
+
+\section{Fault Detection}
+\begin{table}[h]
+\centering
+\caption{Fault seeding results (57 mutants, 221 traces each).}
+\label{tab:res-mut}
+\begin{tabular}{l c}
+\toprule
+\textbf{Status} & \textbf{Mutants}\\
+\midrule
+Killed (new requirement violation) & 38\\
+Survived (behaviour changed, no requirement violated) & 17\\
+Equivalent (identical outputs on every trace) & 2\\
+Invalid (does not compile) & 0\\
+\midrule
+\textbf{Detection rate} = killed / (killed + survived) & \textbf{69.1\%}\\
+\bottomrule
+\end{tabular}
+\end{table}
+\textbf{Target: $\geq$ 90\%. Not met.} All 17 surviving mutants have the same effect: they make an output true at a
+step where it should be false. Examples are:
+\begin{itemize}
+  \item initialising \code{valve\_0\_on} to \code{true} instead of \code{false}, so that valve 0 is open before
+        anything has been pressed;
+  \item replacing \code{\&\&} by \code{||} in the start-button condition, so that valve 0 opens whenever the tank is
+        not at level 1;
+  \item deleting the statement that writes \code{timer\_60sec\_start}, so that the output keeps an undefined value.
+\end{itemize}
+FRET's Liquid Mixer requirements say only what must happen when something occurs (``when X, do Y''). None says that
+an output must stay off otherwise (``do Y \emph{only} when X''). The 17 faults therefore break no written
+requirement, and no requirement-based check could detect them. The detection rate measures the completeness of the
+requirements as much as the quality of the check. Chapter~\ref{ch:findings} discusses this.
+
+\section{Shield}
+\begin{table}[h]
+\centering
+\caption{Shield results on the original controller and 38 faulty versions, 221 traces each.}
+\label{tab:res-shield}
+\begin{tabularx}{\textwidth}{L c}
+\toprule
+\textbf{Measure} & \textbf{Result}\\
+\midrule
+Program versions $\times$ traces & 39 $\times$ 221\\
+(Requirement, trace) violations on raw outputs & 8{,}131\\
+Violations removed by the Shield & 6{,}893 (\textbf{84.8\%})\\
+Violations removed, outside the LM-001/LM-009 conflict & \textbf{100\%}\\
+Agreement of Copilot monitors with the independent evaluator & \textbf{99.99\%} of 3{,}793{,}140 step checks\\
+Monitor + Shield time per step: mean & \textbf{170 ns}\\
+Monitor + Shield time per step: 99th percentile & \textbf{0.5 $\mu$s}\\
+Monitor + Shield time per step: maximum & 2.0 ms (single operating-system interruption)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Block rate}
+\textbf{Target: $\geq$ 95\%. Met for every violation outside the requirement conflict; 84.8\% overall.} Every
+violation that remained in the released outputs, in every program version, was a violation of LM-001 at a step
+where start and emergency occurred together. At these steps the Shield gives priority to LM-009 by design and keeps
+valve 0 closed. For the same reason, priority enforcement created 166 new LM-001 violations in faulty versions that
+had (wrongly) opened valve 0 at such steps. These are not failures of the Shield: they are the consequence of a
+requirement conflict, and they disappear when the corrected LM-001 proposed by the feedback loop is used.
+
+\subsection{Monitor agreement}
+The two checkers are implemented independently: one is Copilot's generated C code, the other VeriShield's Python
+evaluator. Their agreement on 99.99\% of 3.8 million step checks gives confidence in both. Before the
+\emph{since} correction (Section~\ref{sec:sincepatch}), the agreement was 84.6\%.
+
+\subsection{Latency}
+The mean of 170 nanoseconds per step for 12 monitors, 4 guards and the Shield is negligible compared with typical
+control periods of milliseconds. The single maximum of 2.0 ms was caused by Windows interrupting the process and is
+not a property of the code, which has no data-dependent loops; on a real-time operating system such interruptions
+are controlled. The 99th percentile (0.5 $\mu$s) is the representative value.
+
+\section{Fault Localisation}
+\begin{table}[h]
+\centering
+\caption{Rank of the faulty line among the lines proposed by the localiser (38 killed mutants).}
+\label{tab:res-loc}
+\begin{tabular}{l c c c}
+\toprule
+\textbf{Fault group} & \textbf{Top-1} & \textbf{Top-3} & \textbf{Top-5}\\
+\midrule
+All faults, exact line ($n=38$) & 34.2\% & 44.7\% & 50.0\%\\
+Faults that change a line ($n=24$) & 54.2\% & \textbf{70.8\%} & 79.2\%\\
+Deleted statements, adjacent line ($n=14$) & 0.0\% & 0.0\% & 7.1\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+For faults that change a line (operators, constants, negations), the faulty line was among the first three proposed
+lines in 70.8\% of cases. By fault type, boolean-constant faults were found in the top three in all 8 cases,
+negation faults in 6 of 10 and logical-operator faults in 3 of 6. Deleted statements were almost never located,
+because no line of code remains to be executed or scored; this is a known limitation of coverage-based localisation.
+
+\section{Fix Proposals}
+\begin{table}[h]
+\centering
+\caption{Results of the feedback loop on 38 killed mutants.}
+\label{tab:res-fix}
+\begin{tabularx}{\textwidth}{L c}
+\toprule
+\textbf{Measure} & \textbf{Result}\\
+\midrule
+Valid code fix, all faults & 16 / 38 (42.1\%)\\
+\quad faults that change a line & \textbf{16 / 24 (66.7\%)}\\
+\quad deleted statements & 0 / 14\\
+Fixes produced by the local LLM & 9\\
+Fixes produced by template repair & 7\\
+Fixes identical to the original code & 4\\
+Requirement correction proposed & 1\\
+No valid proposal & 21\\
+Mean length of the regression test & 1.3 steps\\
+\bottomrule
+\end{tabularx}
+\end{table}
+A fix was counted only if it compiled, made the regression test pass, made the violated requirement hold on all 221
+traces and caused no new failure of any other requirement. Twelve of the 16 valid fixes differ from the original
+code but satisfy all requirements on all traces; they are alternative correct implementations. The 7B LLM produced
+more than half of the valid fixes; template repair covered most of the remaining ones.
+
+The one requirement correction was proposed for mutant M057, which deletes the statement \code{prev = *in;}. Without
+it, rising edges are computed wrongly and LM-001 fails. On the regression trace, start and emergency occur together,
+so the conflict test correctly reported the real LM-001/LM-009 conflict, and the loop proposed the same correction of
+LM-001 as for the original controller. The code defect itself remained. This case shows why every proposal goes to
+an engineer.
+
+For the LM-001/LM-009 conflict on the original controller, the proposed corrected requirement was accepted by NASA
+FRET and the controller satisfies it on all 221 traces.
+
+\section{Summary Against the Proposal Targets}
+\begin{table}[h]
+\centering
+\caption{Measured results against the targets in the proposal.}
+\label{tab:res-summary}
+\begin{tabularx}{\textwidth}{L l L}
+\toprule
+\textbf{Target} & \textbf{Result} & \textbf{Status}\\
+\midrule
+Measure SRS$\rightarrow$FRETish accuracy & 83.6\% valid, 23.0\% same formula & Measured\\
+Detect $\geq$ 90\% of seeded mismatches & 69.1\% & Not met: incomplete requirements\\
+Block $\geq$ 95\% of seeded violations & 100\% outside the conflict, 84.8\% overall & Met outside the conflict\\
+Measure monitor latency & 170 ns mean, 0.5 $\mu$s p99 & Measured\\
+Measure tracing to requirement / code & requirement: direct; code: 70.8\% top-3 & Measured\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Status of the VeriShield Requirements}
+All functional requirements FR-01 to FR-16 (Table~\ref{tab:fr}) and all non-functional requirements NFR-01 to
+NFR-08 (Table~\ref{tab:nfr}) are implemented. Each violation is traced directly to its requirement, because every
+monitor and every check is generated per requirement.

@@ -1,0 +1,117 @@
+\chapter{Development Environment on Windows}
+\label{ch:environment}
+
+The proposal assumed that FRET, Copilot and Ogma would be installed and run as documented. In practice, the
+three tools are developed mainly for Linux, and FRET's documentation recommends WSL on Windows. Because the
+intended users work on secured Windows workstations, we decided to make the complete tool chain run natively on
+Windows 11. This chapter records how this was achieved, including the problems met and their solutions, so that
+the setup can be repeated on another workstation.
+
+\section{Workstation}
+\begin{table}[h]
+\centering
+\caption{Development and evaluation workstation.}
+\begin{tabularx}{\textwidth}{l L}
+\toprule
+\textbf{Item} & \textbf{Specification}\\
+\midrule
+Operating system & Windows 11 Home (64-bit)\\
+Memory & 32 GB RAM\\
+Graphics & Intel Arc 140V (16 GB shared); the LLM ran on the CPU\\
+Disk & the full tool chain needs about 15 GB\\
+Network & used only for the one-time download of tools and the model\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Installed Software}
+\begin{table}[h]
+\centering
+\caption{Software versions used in this project.}
+\label{tab:versions}
+\begin{tabularx}{\textwidth}{l l L}
+\toprule
+\textbf{Software} & \textbf{Version} & \textbf{Purpose}\\
+\midrule
+Python & 3.12.10 & Orchestration, analysis, dashboard\\
+Node.js & 26.14.0 & Running FRET's formaliser\\
+Git & 2.56 & Cloning and pinning the NASA repositories\\
+Ollama & -- & Serving the local LLM\\
+Qwen2.5-Coder-7B & 4.7 GB model & SRS$\rightarrow$FRETish, fix proposals\\
+GHCup & 0.2.7.1 & Installing the Haskell tool chain\\
+GHC & 9.10.3 & Compiling Copilot and Ogma\\
+Cabal & 3.12.1.0 & Haskell package manager\\
+MSYS2 (clang64) & -- & Unix tools and C libraries for building on Windows\\
+clang & bundled with GHC & Compiling target, monitors and Shield\\
+NASA FRET & commit cf0f913 & Requirements formalisation\\
+Copilot & 4.8.2 (repository ec2c437) & Monitor generation\\
+NASA Ogma & 1.17.0 (commit 3d29d3b) & Copilot specification generation\\
+Streamlit & 1.68 & Dashboard\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Problems Met and Solutions}
+\subsection{Smart App Control blocked the Haskell installer}
+The first attempt to install GHCup failed with the message ``An Application Control policy has blocked this
+file''. Windows 11 \emph{Smart App Control} blocks executables that have no digital signature or no established
+reputation. This includes the GHCup installer, GHC, Ogma and every C program compiled locally. Python, Node.js,
+Git and Ollama were not affected because they are signed. Smart App Control was turned off; this cannot be
+reversed without resetting Windows, and Windows Defender antivirus remained active. On a CEMILAC workstation this
+decision belongs to the system administrator.
+
+\subsection{FRET supports Windows only through WSL}
+FRET's installation guide states that on Windows it should be used through WSL~2, and it requires Node.js between
+versions 16 and 20. Instead of installing the complete Electron application, we traced which files the formaliser
+actually needs. Starting from \code{FretSemantics.js}, the import graph contains 34 local files and only two npm
+packages: \code{antlr4} (version 4.8.0) and \code{product-iterable}. A small wrapper
+(Chapter~\ref{ch:fretcore}) loads these files with Babel and runs them on the installed Node.js 26. No WSL, no
+Electron and no graphical interface are needed.
+
+\subsection{Cabal could not run configure scripts}
+The first Ogma build stopped at the Haskell package \code{network}, whose build runs a Unix \code{./configure}
+script. On Windows this needs the \code{sh} shell from MSYS2. The GHCup installer normally writes the required
+settings into Cabal's configuration, but that step had not run because of the earlier Smart App Control failure.
+The settings were added explicitly:
+\begin{lstlisting}
+cabal user-config update -a "extra-include-dirs: C:\ghcup\msys64\clang64\include"
+    -a "extra-lib-dirs: C:\ghcup\msys64\clang64\lib"
+    -a "extra-prog-path: C:\ghcup\bin, C:\cabal\bin,
+        C:\ghcup\msys64\clang64\bin, C:\ghcup\msys64\usr\bin"
+\end{lstlisting}
+
+\subsection{Missing C library for Ogma}
+The second build stopped at \code{hexpat}, a Haskell binding to the \code{expat} XML library, which Ogma's
+documentation lists as a prerequisite. It was installed into the MSYS2 clang64 environment together with
+\code{bzip2} and \code{zlib}:
+\begin{lstlisting}
+pacman -S --needed mingw-w64-clang-x86_64-expat
+                   mingw-w64-clang-x86_64-bzip2 mingw-w64-clang-x86_64-zlib
+\end{lstlisting}
+The third build completed, producing \code{ogma.exe}, and the Copilot libraries were installed for use by
+\code{runghc}.
+
+\subsection{Character encoding}
+Files written by Windows PowerShell may start with an invisible byte-order mark (BOM). The C compiler rejected
+such a file, and Node.js rejected JSON input that started with it. The FRET wrapper and the source readers in
+VeriShield therefore remove a leading BOM.
+
+\section{Build Procedure}
+The complete setup, as recorded in the project's \code{README.md}, is:
+\begin{lstlisting}[caption={Setup commands (PowerShell).}]
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+ollama pull qwen2.5-coder:7b
+cd fretcore; npm install; cd ..
+# install GHC 9.10.3 and Cabal 3.12 with GHCup; MSYS2 packages expat, bzip2, zlib
+powershell -File tools\build_ogma.ps1
+\end{lstlisting}
+The script \code{tools/build\_ogma.ps1} updates the Cabal package index, writes the MSYS2 settings, installs the
+Copilot libraries and installs Ogma from the pinned local checkout. The pinned commits of the three NASA
+repositories are recorded in \code{tools/VERSIONS.md}.
+
+\section{Result}
+After setup, every part of VeriShield runs on the Windows workstation without WSL, without virtual machines and
+without an internet connection. This satisfies NFR-01 to NFR-03 and shows that the NASA tool chain can be deployed
+on the kind of workstation used for certification work.

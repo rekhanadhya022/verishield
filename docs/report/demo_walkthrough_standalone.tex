@@ -1,0 +1,448 @@
+\documentclass[12pt,a4paper]{report}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{times,graphicx,booktabs,tabularx,array,enumitem,xcolor,listings,amsmath,amssymb,caption}
+\usepackage[hidelinks]{hyperref}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{#1}}
+\lstset{basicstyle=\ttfamily\footnotesize,frame=single,breaklines=true,columns=fullflexible,
+        backgroundcolor=\color{gray!8},showstringspaces=false}
+\lstdefinelanguage{FRETish}{morekeywords={shall,satisfy,when,if,then,always,immediately,the},sensitive=false}
+\newcommand{\screenshot}[3]{%
+\begin{figure}[htbp]\centering
+\IfFileExists{figures/#1}{\includegraphics[width=\textwidth]{figures/#1}}{%
+\fbox{\parbox[c][5cm][c]{0.92\textwidth}{\centering\small\textbf{Screenshot placeholder}\\[4pt]
+Save the screenshot as \code{figures/#1}\\[2pt] #2}}}
+\caption{#3}\label{fig:#1}\end{figure}}
+\begin{document}
+\chapter{Demonstration Walkthrough: Every Screen Explained}
+\label{ch:walkthrough}
+
+This chapter records the live demonstration of VeriShield, screen by screen. For every screen it explains what
+is shown, what each field, number and symbol means, and what it proves. The screenshots were taken from the running
+dashboard on the project workstation. Before the screens, the chapter explains two things that the demonstration
+assumes: the Liquid Mixer example and the languages and notations used.
+
+% =====================================================================
+\section{The Liquid Mixer Example}
+\label{sec:lm-explained}
+
+\subsection{What a liquid mixer is}
+A liquid mixer is an industrial controller that fills a tank with two liquids, mixes them and empties the tank. It
+is one of the official case studies shipped with NASA FRET, and it is used in this project because it has three
+properties that make it a good test case:
+\begin{itemize}
+  \item its requirements exist in both plain English and FRETish, written by NASA's FRET team;
+  \item it is small enough (12 requirements, 6 inputs, 6 outputs) that every result can be checked by hand;
+  \item it has the same kind of logic as aircraft control software: events (a button is pressed, a level is
+        reached, a timer expires), actuators (valves, a motor) and an emergency function that must override
+        everything else.
+\end{itemize}
+
+\subsection{How the process works}
+\begin{enumerate}
+  \item The operator presses the \textbf{start button}. If the tank is not yet at level 1, \textbf{valve 0} opens and
+        the first liquid flows in.
+  \item When \textbf{level sensor 1} detects that the tank is at level 1, valve 0 closes and \textbf{valve 1} opens
+        for the second liquid.
+  \item When \textbf{level sensor 2} detects the full level, valve 1 closes, the \textbf{stirring motor} starts and a
+        \textbf{60-second timer} starts.
+  \item When the 60-second timer expires, the motor stops, \textbf{valve 2} opens to empty the tank and a
+        \textbf{120-second timer} starts.
+  \item When the 120-second timer expires, valve 2 closes.
+  \item At any time, the \textbf{emergency button} closes all valves and stops the motor.
+\end{enumerate}
+
+\subsection{Signals}
+\begin{table}[htbp]
+\centering
+\caption{Inputs and outputs of the Liquid Mixer controller. All signals are boolean (0 = off/false, 1 = on/true).}
+\label{tab:lm-signals}
+\begin{tabularx}{\textwidth}{l l L}
+\toprule
+\textbf{Signal} & \textbf{Type} & \textbf{Meaning}\\
+\midrule
+\code{start\_button} & input & Operator presses start\\
+\code{emergency\_button} & input & Operator presses emergency stop\\
+\code{liquid\_level\_1} & input & Sensor: tank has reached level 1\\
+\code{liquid\_level\_2} & input & Sensor: tank has reached level 2 (full)\\
+\code{timer\_60sec\_expire} & input & The 60-second mixing timer has expired\\
+\code{timer\_120sec\_expire} & input & The 120-second draining timer has expired\\
+\code{valve\_0} & output & Inlet valve for liquid 1 (1 = open)\\
+\code{valve\_1} & output & Inlet valve for liquid 2 (1 = open)\\
+\code{valve\_2} & output & Outlet (drain) valve (1 = open)\\
+\code{stirring\_motor} & output & Mixing motor (1 = running)\\
+\code{timer\_60sec\_start} & output & Command to start the 60-second timer\\
+\code{timer\_120sec\_start} & output & Command to start the 120-second timer\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Relation to aircraft software}
+The same structure appears in aircraft systems. For example, in a fuel system, a pump command corresponds to a
+valve, a fuel-quantity sensor to a level sensor, and a fire-handle or crash switch to the emergency button that must
+override all other commands. The methods shown on the Liquid Mixer therefore apply to aircraft control software
+(manned aircraft and UAVs); only the requirements and signals change.
+
+% =====================================================================
+\section{Languages, Notations and Technologies}
+\label{sec:languages}
+
+\subsection{Languages used in the project}
+\begin{table}[htbp]
+\centering
+\caption{Languages used in VeriShield and where each is used.}
+\label{tab:languages}
+\begin{tabularx}{\textwidth}{l L}
+\toprule
+\textbf{Language} & \textbf{Where and why it is used}\\
+\midrule
+English & The input: requirements as written in an SRS document.\\
+FRETish & NASA FRET's structured English for requirements, e.g.\
+          \code{aircraft shall always satisfy altitude <= 120}.\\
+Temporal logic & The exact mathematical meaning of a requirement over time, produced by FRET (past-time and
+                 future-time formulas).\\
+Haskell & The language of Copilot specifications; Ogma writes \code{Copilot.hs} and GHC runs it.\\
+C (C99) & The target controller, the Copilot-generated monitors and the Shield. C is the usual language of embedded
+          and flight software.\\
+Python & VeriShield's own logic: conversion, checking, mutation, feedback, evaluation and the dashboard.\\
+JavaScript (Node.js) & Runs NASA FRET's original formaliser code.\\
+JSON & All data files: requirements, results, proposals and the audit log.\\
+PowerShell & Setup and start scripts on Windows.\\
+LaTeX & This report.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Main technologies}
+\begin{description}
+  \item[NASA FRET] Turns FRETish into temporal logic.
+  \item[NASA Ogma] Turns FRET's formulas into a Copilot specification.
+  \item[Copilot] Turns the specification into C99 monitor code.
+  \item[Ollama with Qwen2.5-Coder-7B] The local AI model that writes FRETish and proposes fixes. It runs on the
+        workstation, with no internet connection.
+  \item[Streamlit] The Python library used to build the dashboard, which runs in a web browser on the same PC
+        (\code{http://localhost:8501}).
+  \item[clang] The C compiler used to build the controller, monitors and Shield.
+\end{description}
+
+\subsection{Symbols used on the screens}
+\begin{table}[htbp]
+\centering
+\caption{Symbols in FRETish and in FRET's formulas.}
+\label{tab:symbols}
+\begin{tabularx}{\textwidth}{l L}
+\toprule
+\textbf{Symbol} & \textbf{Meaning}\\
+\midrule
+\code{H}\,$\varphi$ & ``Historically'': $\varphi$ has been true at every step up to now (used by monitors)\\
+\code{G}\,$\varphi$ & ``Globally'': $\varphi$ will be true at every step from now on (used by model checkers)\\
+\code{Z}\,$\varphi$ & $\varphi$ was true at the previous step (true at the first step)\\
+\code{S} & ``Since'': something happened, and a condition has held since then\\
+\code{!} & not\\
+\code{\&} & and\\
+\code{|} & or\\
+\code{->} & implies: ``if the left side is true, the right side must be true''\\
+\code{<=}, \code{<} & at most, less than\\
+\code{x \& Z(!x)} & $x$ has just become true (a rising edge: ``when $x$ is pressed'')\\
+\code{:=} & ``is set to'' (in the fallback table)\\
+\code{0} / \code{1} & false / true, off / on\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Requirements Page}
+
+\subsection{Input tab}
+\screenshot{09_requirements_input.png}{Requirements page, Input tab, after conversion.}
+{Requirements page (Input tab): two aircraft requirements converted by the local AI.}
+
+Figure~\ref{fig:09_requirements_input.png} shows the input of two new aircraft requirements, typed in plain English:
+\begin{itemize}
+  \item \textbf{Component:} \code{aircraft}, the name of the system the requirements apply to. It becomes the subject
+        of each FRETish sentence.
+  \item \textbf{Requirements --- one per line:} ``The altitude of the aircraft shall never exceed 120 metres'' and
+        ``The horizontal speed of the aircraft shall always stay below 15 metres per second''.
+  \item \textbf{Variables table:} the signal names the AI may use, with their type (\code{double} is a decimal number),
+        their role (\code{Input}) and a description. The AI is not allowed to invent other names.
+  \item \textbf{Convert 2 requirement(s):} starts the conversion.
+  \item \textbf{The grey help text} ``Model qwen2.5-coder:7b · max 3 attempts · invalid output is returned to the model
+        with the error'' means: the local AI gets at most three tries per requirement, and when NASA FRET rejects an
+        answer, the error message is sent back so that the AI can correct itself.
+  \item \textbf{Result:} ``Converted 2 of 2'' and ``2 of 2 accepted by FRET''.
+\end{itemize}
+
+\subsection{Review tab}
+\screenshot{01_requirements_review.png}{Requirements page, Review tab, both cards.}
+{Requirements page (Review tab): FRETish and NASA FRET formulas for each requirement.}
+
+Each requirement is shown in a card (Figure~\ref{fig:01_requirements_review.png}):
+\begin{itemize}
+  \item \textbf{01, 02:} the number and the original English sentence.
+  \item \textbf{FRET accepts} (green label): NASA FRET's formaliser accepted the AI's output.
+  \item \textbf{FRETish:} the AI's output, which the engineer can still edit:
+        \code{aircraft shall always satisfy altitude <= 120} and
+        \code{aircraft shall always satisfy speed\_mps < 15}.
+  \item \textbf{Grey box:} the two formulas produced by NASA FRET. \code{(H (altitude <= 120))} is the
+        \emph{past-time} formula: ``up to now, the altitude has always been at most 120''. The monitor in the aircraft
+        checks this at every step. \code{(G (altitude <= 120))} is the \emph{future-time} formula: ``from now on, the
+        altitude will always be at most 120''. It is used for formal proof.
+  \item \textbf{ID:} the requirement identifier (REQ-001, REQ-002), which can be changed.
+  \item \textbf{Accept / Reject:} the engineer's decision.
+  \item \textbf{LLM attempts · 1:} the AI needed only one attempt for each requirement.
+\end{itemize}
+
+\subsection{Accepted tab}
+\screenshot{10_requirements_accepted.png}{Requirements page, Accepted tab.}
+{Requirements page (Accepted tab): the engineer-approved formal requirements.}
+
+The Accepted tab (Figure~\ref{fig:10_requirements_accepted.png}) lists the approved requirements with their
+\textbf{id}, \textbf{component}, \textbf{fretish}, \textbf{pt} (past-time formula), \textbf{edited\_by\_engineer}
+(not ticked: the AI output was used unchanged) and \textbf{accepted\_at} (the exact time of approval, for
+traceability, e.g.\ \code{2026-12-09T07:49:21}). \textbf{Export JSON} saves the list as a file.
+
+% =====================================================================
+\section{Code Check Page}
+
+\subsection{Settings}
+\screenshot{11_code_check_setup.png}{Code check page before running.}
+{Code check page: target program and test settings.}
+
+\begin{itemize}
+  \item \textbf{Target:} \code{liquid\_mixer}, the C controller under test.
+  \item \textbf{Random traces:} 200 random input sequences.
+  \item \textbf{Steps / trace:} each sequence has 40 control steps.
+  \item \textbf{Seed:} 1. The same seed always produces the same sequences, so the test can be repeated exactly.
+  \item \textbf{Grey text:} a short description of the target and its six inputs.
+  \item \textbf{Run check:} compiles the C code, runs all sequences and checks every requirement at every step.
+\end{itemize}
+
+\subsection{Results}
+\screenshot{02_code_check.png}{Code check page: tiles and result per requirement.}
+{Code check result: 11 requirements consistent, LM-001 in mismatch.}
+
+The four tiles in Figure~\ref{fig:02_code_check.png} show:
+\begin{itemize}
+  \item \textbf{12} requirements checked;
+  \item \textbf{221} traces: 200 random and 21 \emph{simultaneous-edge} sequences, in which two inputs change at the
+        same step to expose conflicts;
+  \item \textbf{8,105} steps evaluated: every requirement was checked at every one of these steps;
+  \item \textbf{1} requirement with a mismatch (red top line).
+\end{itemize}
+In the table, LM-002 to LM-012 are \textbf{consistent} (0 failing traces). LM-001 is a \textbf{mismatch}: it fails on
+36 of the 221 traces; the short bar shows this share.
+
+\subsection{The failing trace of LM-001}
+\screenshot{12_code_check_lm001.png}{Code check page: table and the LM-001 failure bar.}
+{Code check: the LM-001 failure, first seen in trace edge-0 at step 1.}
+
+The bar ``LM-001 · 36 failing trace(s) · first at trace edge-0, step 1'' (Figure~\ref{fig:12_code_check_lm001.png})
+states that the first failure was found in \code{edge-0}, a simultaneous-edge sequence, at step 1. When opened, it
+shows the requirement and a grid of all signals over the steps (dark = on). At the failing step, the start and
+emergency buttons are pressed together. LM-001 requires valve 0 to open; LM-009 requires it to close. The controller
+closes it, because the emergency has priority, so LM-001 fails. The defect is in the requirements, not in the code.
+
+% =====================================================================
+\section{Monitors \& Shield Page}
+
+\subsection{Fallback table}
+\screenshot{13_shield_fallback_table.png}{Monitors \& Shield page: fallback table.}
+{Fallback table: the safe action for each requirement, for engineer review.}
+
+Each row of the table (Figure~\ref{fig:13_shield_fallback_table.png}) describes how one requirement is protected:
+\begin{itemize}
+  \item \textbf{requirement:} LM-001 to LM-012.
+  \item \textbf{Copilot handler:} the C function that the Copilot monitor calls when the requirement is violated,
+        e.g.\ \code{handlerLM\_012}.
+  \item \textbf{fallback:} the safe value the Shield sends instead, e.g.\ \code{stirring\_motor := 0} (stop the motor)
+        or \code{valve\_0 := 1} (open valve 0). It is derived automatically from the response of the FRETish
+        requirement.
+  \item \textbf{priority:} \code{high} for the four emergency requirements (LM-009 to LM-012); they are applied last,
+        so they win when two fallbacks set the same output.
+  \item \textbf{monitor formula (per step):} the formula checked at every step, e.g.\
+        \code{((emergency\_button \& (Z (! emergency\_button))) -> (! stirring\_motor))}: ``if the emergency button
+        has just been pressed, the motor must be off''.
+\end{itemize}
+
+\subsection{Build and evaluation}
+\screenshot{03_shield.png}{Monitors \& Shield page: build button, evaluation tiles and version table.}
+{Shield evaluation: violations blocked, monitor agreement, time per step and program versions.}
+
+The button \textbf{Build monitors + Shield} runs NASA Ogma and Copilot, generates the C monitors, adds the Shield and
+compiles the program. The four tiles (Figure~\ref{fig:03_shield.png}) report the measured Shield results:
+\begin{itemize}
+  \item \textbf{85\% violations blocked (6,893 of 8,131).} The amber top line shows that the overall value is below
+        the 95\% target. Every violation that remains is LM-001 at a step where start and emergency occur together;
+        there the Shield gives priority to the emergency by design. Outside this conflict, 100\% were blocked.
+  \item \textbf{99.99\% Copilot vs independent checker (3,793,140 step checks).} The NASA-generated monitors and
+        VeriShield's own checker agree at almost every step, which shows that both are correct.
+  \item \textbf{0.17 $\mu$s mean monitor + Shield time per step}, with 0.50 $\mu$s at the 99th percentile. The single
+        maximum of 2002.9 $\mu$s was caused by Windows interrupting the process.
+  \item \textbf{39 program versions:} the original code and 38 versions with one seeded fault each, 221 traces each.
+\end{itemize}
+
+\subsection{Results per program version}
+\screenshot{14_shield_versions.png}{Monitors \& Shield page: per-version table.}
+{Shield results per program version.}
+
+\begin{table}[htbp]
+\centering
+\caption{Columns of the per-version table (Figure~\ref{fig:14_shield_versions.png}).}
+\begin{tabularx}{\textwidth}{l L}
+\toprule
+\textbf{Column} & \textbf{Meaning}\\
+\midrule
+version & \code{original} is the correct code; M006, M007, \ldots{} are versions with one seeded fault\\
+raw\_violations & Requirement violations of the controller's outputs \emph{without} the Shield\\
+blocked & Violations removed by the Shield\\
+residual & Violations that remain after the Shield (always 36: the LM-001 conflict)\\
+residual\_requirements & The requirements that remain violated (always LM-001)\\
+new\_on\_final & Violations created by priority enforcement (e.g.\ 22 in M008, all LM-001)\\
+changed\_steps & Steps at which the Shield changed an output\\
+steps & Steps tested per version (8,105)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Selected rows from the Shield evaluation.}
+\begin{tabular}{l r r r l r}
+\toprule
+\textbf{Version} & \textbf{Raw} & \textbf{Blocked} & \textbf{Residual} & \textbf{Residual req.} & \textbf{Changed steps}\\
+\midrule
+original & 36 & 0 & 36 & LM-001 & 0\\
+M006 & 178 & 142 & 36 & LM-001 & 267\\
+M008 & 195 & 181 & 36 & LM-001 & 250\\
+M010 & 267 & 231 & 36 & LM-001 & 289\\
+M012 & 370 & 334 & 36 & LM-001 & 726\\
+M014 & 367 & 331 & 36 & LM-001 & 687\\
+\bottomrule
+\end{tabular}
+\end{table}
+For example, the faulty version M012 violated the requirements 370 times; the Shield blocked 334, and the 36 that
+remain are the same LM-001 conflict cases as in the correct code. Every violation caused by the seeded fault was
+blocked.
+
+% =====================================================================
+\section{Feedback Page}
+
+\subsection{Analysing a violation}
+\screenshot{15_feedback_input.png}{Feedback page: analyse form and proposal tiles.}
+{Feedback page: selecting a requirement and analysing the violation.}
+
+In the form (Figure~\ref{fig:15_feedback_input.png}) the engineer selects the \textbf{Target}
+(\code{liquid\_mixer}), the \textbf{Requirement} to analyse, and may upload a different version of the controller
+source (here \code{lm\_fault\_LM011.c}, which contains a seeded fault). \textbf{Analyse} runs the feedback loop. The
+\textbf{Proposals} list shows all analyses with their result, status and time, e.g.\
+``LM-001 · requirement fix proposed · pending · 2026-12-09 08:00:24''.
+
+The four tiles summarise the selected proposal:
+\begin{itemize}
+  \item \textbf{LM-001:} the violated requirement;
+  \item \textbf{36/221:} failing traces;
+  \item \textbf{1:} the regression test has one step after minimisation;
+  \item \textbf{requirement fix proposed} (amber): no code change can satisfy the requirement, so a requirement
+        correction is proposed (``by: requirement'').
+\end{itemize}
+
+\subsection{Requirement conflict: ranked lines, test and correction}
+\screenshot{16_feedback_conflict.png}{Feedback page: ranked code lines, regression test and proposed correction.}
+{Feedback for LM-001: the conflict, its one-step test and the proposed requirement correction.}
+
+Figure~\ref{fig:16_feedback_conflict.png} shows three parts:
+\begin{description}
+  \item[Where (ranked code lines)] The lines that control valve 0: line 30
+        \code{if (start\_rise \&\& !in->liquid\_level\_1) \{} and line 31 \code{valve\_0\_on = true;} (LM-001 opens
+        the valve), and line 34 \code{valve\_0\_on = false;} (LM-002 and LM-009 close it). The two requirements act on
+        the same valve.
+  \item[Regression test] One step (column \code{t0}): \code{start\_button = 1}, \code{emergency\_button = 1}, and
+        all other inputs 0. This single step reproduces the conflict. The note ``Fails on the current code. Must pass
+        after the fix (checked by the tool)'' explains its purpose.
+  \item[Proposed requirement correction] ``Code fixes for this requirement break other requirements $\rightarrow$
+        requirement conflict.'' The current and proposed requirements are:
+\begin{lstlisting}[language=FRETish]
+current : when start_button liquid_mixer shall immediately satisfy
+          if ! liquid_level_1 then valve_0
+proposed: when start_button liquid_mixer shall immediately satisfy
+          if (! liquid_level_1 & ! emergency_button) then valve_0
+\end{lstlisting}
+        The correction keeps the intent of LM-001 and adds that valve 0 opens only when there is no emergency. NASA
+        FRET accepted it, and the controller satisfies it on all 221 traces. The grey explanation below it is written
+        by the local AI and is less precise than the proposal itself.
+  \item[All attempts (15)] The tool tried 15 changes (LLM proposals and template repairs). Every code change broke
+        another requirement. The conflict test then proved that no output value can satisfy LM-001 and LM-009 at the
+        failing step, which is why a requirement correction, and not a code fix, is proposed.
+\end{description}
+
+\subsection{Code fault: LM-011}
+\screenshot{04_feedback.png}{Feedback page for LM-011: ranked lines, two-step test and proposed code diff.}
+{Feedback for LM-011: the faulty line ranked first and a validated code fix.}
+
+For the seeded fault in \code{lm\_fault\_LM011.c} (Figure~\ref{fig:04_feedback.png}), the analysis of LM-011 ranks the
+faulty line 57 first, produces a two-step regression test (the 60-second timer expires, then the emergency button is
+pressed), and proposes the validated fix
+\begin{lstlisting}
+-    if (in->timer_120sec_expire) {
++    if (in->timer_120sec_expire || in->emergency_button) {
+\end{lstlisting}
+which restores the correct line.
+
+\subsection{Engineer decision}
+Below each proposal, the engineer enters a \textbf{note} and clicks \textbf{Approve} or \textbf{Reject}. Approving a
+code fix writes the fixed source and keeps a backup of the previous file; approving a requirement correction stores
+the new requirement in the Accepted list. Rejecting changes nothing. Every decision is recorded with the time and the
+note. Example notes:
+\begin{itemize}
+  \item \emph{Approve (LM-001):} ``Real conflict between LM-001 and LM-009 when start and emergency are pressed
+        together. Emergency exception is correct. Send to the requirements engineer for SRS update.''
+  \item \emph{Approve (LM-011):} ``Valve 2 now closes on emergency. Regression test passes, no other requirement
+        broken. Approved for the next build.''
+\end{itemize}
+
+% =====================================================================
+\section{Other Pages}
+\screenshot{06_overview.png}{Overview page: summary tiles, pipeline stages and tool status.}
+{Overview page.}
+The Overview page shows the number of tools ready, the accepted requirements, the share of LLM output accepted by
+FRET and the requirements with a code mismatch; the six pipeline stages (green when working); the status of each tool
+on the workstation; and the latest actions.
+
+\screenshot{07_evaluation.png}{Evaluation page: SRS to FRETish results and fault-seeding results.}
+{Evaluation page.}
+The Evaluation page shows the measured results of the converter and of fault seeding, with the data behind them.
+
+\screenshot{08_assistant.png}{Assistant page: answer to ``Why does LM-001 fail?''.}
+{Assistant page.}
+The Assistant page lets the engineer ask questions in plain English. It uses the same local AI and answers from the
+project description and the latest measured results; for example, to ``Why does LM-001 fail?'' it answered that
+LM-001 conflicts with LM-009 when the start and emergency buttons are pressed together.
+
+\screenshot{05_audit.png}{Audit log page: every action with its time.}
+{Audit log page.}
+The Audit log lists every action with its time: conversions, accepted requirements, checks, builds, proposals,
+decisions and assistant questions. It is the evidence trail for certification.
+
+% =====================================================================
+\section{Summary of the Demonstration}
+\begin{table}[htbp]
+\centering
+\caption{What each part of the demonstration showed.}
+\begin{tabularx}{\textwidth}{l L}
+\toprule
+\textbf{Screen} & \textbf{Shown}\\
+\midrule
+Requirements & Two aircraft requirements in English were converted by the local AI on the first attempt,
+               accepted by NASA FRET and approved by the engineer.\\
+Code check & 12 requirements were checked on 8,105 steps; a conflict between LM-001 and LM-009 was found.\\
+Monitors \& Shield & NASA Ogma and Copilot generated the monitors; the Shield blocked every violation caused by
+                     seeded faults, in 0.17 $\mu$s per step, with 99.99\% agreement with an independent checker.\\
+Feedback & The conflict was identified as a requirement problem and a corrected requirement was proposed; a code fault
+           was located on the right line and fixed, with a short regression test.\\
+Assistant, Audit log & Questions in plain English; a complete record of every decision.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\end{document}

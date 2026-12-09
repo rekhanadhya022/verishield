@@ -1,0 +1,212 @@
+\chapter{Module 5: Copilot Monitors and the Active Shield}
+\label{ch:shield}
+
+This chapter describes how VeriShield turns formal requirements into Copilot monitors through NASA Ogma, how the
+monitors are extended into an active Shield, and the two design problems that the evaluation revealed and that
+were corrected: fallback priority and the meaning of the \emph{since} operator.
+
+\section{From Requirements to Monitors}
+The build (\code{shield/build.py}) runs the following steps for a target:
+\begin{enumerate}
+  \item Formalise the target's requirements with NASA FRET and obtain their past-time formulas.
+  \item Derive the per-step monitor formula for each requirement (Section~\ref{sec:body}).
+  \item Write a FRET component specification (FCS) in JSON: the input and output variables with their types, and
+        the requirements with their monitor formulas.
+  \item Run \code{ogma standalone --input-format fcs --prop-format smv}. Ogma translates each formula into Copilot
+        and writes a Copilot specification \code{Copilot.hs}.
+  \item Apply the \emph{since} correction to \code{Copilot.hs} (Section~\ref{sec:sincepatch}).
+  \item Run \code{runghc Copilot.hs}. Copilot compiles the specification and writes \code{monitor.c},
+        \code{monitor.h} and \code{monitor\_types.h}.
+  \item Generate the Shield (\code{shield.c}, \code{shield.h}) and the trace harnesses.
+  \item Compile the controller, the monitors, the Shield and the harness into one program, and also a version
+        without monitors for comparison.
+\end{enumerate}
+If the FCS file has not changed since the last build, the generated monitors are reused.
+
+\section{The Generated Monitor}
+For each requirement, Ogma declares a boolean stream and a trigger. For the Liquid Mixer target, the generated
+header declares one external variable per input and output, one handler per requirement and the \code{step}
+function:
+\begin{lstlisting}[language=C,caption={Extract of the Copilot-generated \code{monitor.h}.}]
+extern bool emergency_button;
+extern bool liquid_level_1;
+...
+extern bool valve_0;
+void handlerLM_009(void);
+void handlerLM_011(void);
+...
+void step(void);
+\end{lstlisting}
+The generated \code{monitor.c} has 414 lines. Each call of \code{step()} reads the external variables, updates the
+stream buffers, and calls \code{handlerLM\_xxx()} for each requirement whose monitor formula is false at this step.
+The handler names follow Ogma's convention, ``handler'' followed by the requirement name; requirement IDs such as
+\code{LM-009} are converted to the identifier \code{LM\_009}.
+
+\section{Per-Step Monitor Formulas}
+\label{sec:body}
+FRET's past-time formulas for invariants have the form \code{H($\varphi$)}: ``$\varphi$ has held at every step so
+far''. If such a formula is monitored directly, the monitor fires at the first violation and then fires at
+\emph{every} later step, because once $\varphi$ has been false, \code{H($\varphi$)} stays false forever. A Shield
+needs to know at which steps the requirement is violated \emph{now}, not only whether it was ever violated.
+
+VeriShield therefore monitors the \emph{body} $\varphi$ instead. For a formula \code{H($\varphi$)}, the monitor
+formula is $\varphi$; for a conjunction \code{(H $\varphi$) \& (H $\psi$)} it is $\varphi \wedge \psi$. Because
+\code{H($\varphi$)} is false at step $i$ exactly when $\varphi$ is false at some step $j \le i$, the first step at
+which the body fails is the first step at which the full formula fails. An automated test checks this property for
+all 12 Liquid Mixer requirements on many traces.
+
+\section{Fallback Actions}
+\subsection{Derivation}
+When a monitor fires, the Shield must replace the unsafe output by a value that satisfies the requirement.
+VeriShield derives this value from the response part of the FRETish requirement (\code{shield/fallback.py}):
+\begin{table}[h]
+\centering
+\caption{Rules for deriving fallback actions from the FRETish response.}
+\label{tab:fallback}
+\begin{tabularx}{\textwidth}{l L}
+\toprule
+\textbf{Response} & \textbf{Fallback action}\\
+\midrule
+\code{satisfy v} (output \code{v}) & \code{v := 1}\\
+\code{satisfy !v} & \code{v := 0}\\
+\code{satisfy v <= c} or \code{v < c} & \code{v := min(v, c)} (clamp)\\
+\code{satisfy v >= c} or \code{v > c} & \code{v := max(v, c)} (clamp)\\
+\code{satisfy v = c} & \code{v := c}\\
+\code{satisfy if c then r} & fallback of \code{r}, applied when the monitor fires\\
+\code{satisfy a \& b} & fallbacks of \code{a} and \code{b}\\
+anything else & no automatic fallback: the Shield only reports the violation\\
+\bottomrule
+\end{tabularx}
+\end{table}
+The derived table is shown in the dashboard for review before the Shield is built. An engineer can therefore check
+every action before it can affect the system.
+
+\subsection{Liquid Mixer fallback table}
+\begin{table}[h]
+\centering
+\caption{Derived fallback actions for the Liquid Mixer requirements.}
+\begin{tabular}{l l l}
+\toprule
+\textbf{Requirement} & \textbf{Copilot handler} & \textbf{Fallback}\\
+\midrule
+LM-001 & \code{handlerLM\_001} & \code{valve\_0 := 1}\\
+LM-002 & \code{handlerLM\_002} & \code{valve\_0 := 0}\\
+LM-003 & \code{handlerLM\_003} & \code{valve\_1 := 1}\\
+LM-004 & \code{handlerLM\_004} & \code{valve\_1 := 0}\\
+LM-005 & \code{handlerLM\_005} & \code{timer\_60sec\_start := 1}\\
+LM-006 & \code{handlerLM\_006} & \code{stirring\_motor := 1}\\
+LM-007 & \code{handlerLM\_007} & \code{timer\_120sec\_start := 1}\\
+LM-008 & \code{handlerLM\_008} & \code{valve\_2 := 1}\\
+LM-009 (high priority) & \code{handlerLM\_009} & \code{valve\_0 := 0}\\
+LM-010 (high priority) & \code{handlerLM\_010} & \code{valve\_1 := 0}\\
+LM-011 (high priority) & \code{handlerLM\_011} & \code{valve\_2 := 0}\\
+LM-012 (high priority) & \code{handlerLM\_012} & \code{stirring\_motor := 0}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{The Generated Shield}
+For each requirement, the Shield defines the Copilot handler, which only records that the requirement fired. The
+function \code{shield\_step} copies inputs and candidate outputs into the monitor's variables, calls Copilot's
+\code{step()}, and then applies the fallbacks:
+\begin{lstlisting}[language=C,caption={Extract of the generated Shield (\code{shield.c}).}]
+void handlerLM_011(void) { shield_fired[11] = true; }
+void handlerLM_009_G(void) { shield_guard[10] = true; }   /* priority guard */
+
+int shield_step(const lm_inputs *in, const lm_outputs *cand, lm_outputs *out)
+{
+    memset(shield_fired, 0, sizeof shield_fired);
+    memset(shield_guard, 0, sizeof shield_guard);
+    emergency_button = in->emergency_button;  ...  valve_0 = cand->valve_0;  ...
+    step();                       /* Copilot monitors */
+    *out = *cand;
+    ...                           /* low-priority fallbacks first */
+    if (shield_fired[10] || shield_guard[10]) { (*out).valve_0 = 0; }   /* LM-009 */
+    return n;
+}
+\end{lstlisting}
+The code contains no loops that depend on data, so its execution time per step is constant, as required by
+NFR-04.
+
+\section{Priority and Guard Monitors}
+\subsection{The problem}
+Two requirements can demand different values for the same output at the same step. The target's specification
+lists the emergency requirements LM-009 to LM-012 as high priority, so the Shield applies the other fallbacks first
+and these last, and the high-priority value wins.
+
+The first version of the Shield applied a fallback only when the requirement's own monitor fired. The Shield
+evaluation then showed many violations of the emergency requirements in the \emph{released} outputs. The cause was
+the following sequence at a step where start and emergency become true together:
+\begin{enumerate}
+  \item The controller correctly keeps valve 0 closed, so LM-009 is satisfied and its monitor does not fire.
+  \item LM-001 is violated (it wants valve 0 open), so its monitor fires.
+  \item The Shield applies LM-001's fallback and opens valve 0, which now violates LM-009.
+\end{enumerate}
+Priority only worked when both monitors fired.
+
+\subsection{The solution}
+For every high-priority requirement of the form $A \rightarrow B$ (trigger $A$, response $B$), VeriShield adds a
+second Copilot requirement, the \emph{guard}, with the formula $\neg A$. Its handler fires whenever the trigger $A$
+holds, whether or not $B$ currently holds. The Shield applies the high-priority fallback when either the
+requirement's monitor or its guard fires. Because high-priority fallbacks are applied last, the released output
+always satisfies the high-priority requirement whenever its trigger is active. All monitoring is still done by
+Copilot-generated code.
+
+After this change, at the step where start and emergency occur together, LM-001's monitor fires, LM-009's guard
+fires, and valve 0 stays closed.
+
+\section{Correction of the \emph{Since} Operator}
+\label{sec:sincepatch}
+The Shield evaluation compares, at every step, whether a Copilot monitor fired with whether VeriShield's
+independent evaluator says that the requirement's monitor formula is false. In the first full run the two agreed
+on only 84.6\% of step checks. All disagreements came from three requirements: LM-003, LM-006 and LM-008, the only
+ones whose formulas contain the past-time \emph{since} operator \code{S}.
+
+Ogma translates FRET's \code{p S q} directly to Copilot's library function \code{since}:
+\begin{lstlisting}[language=Haskell]
+propLM_006 = ((PTLTL.alwaysBeen (not liquid_level_2)) || (((not (timer_60sec_expire
+  || emergency_button)) `since` ((not (timer_60sec_expire || emergency_button))
+  && (liquid_level_2 && (notPreviousNot (not liquid_level_2))))) ==> stirring_motor))
+\end{lstlisting}
+Copilot's library defines this function as:
+\begin{lstlisting}[language=Haskell]
+since :: Stream Bool -> Stream Bool -> Stream Bool
+since s1 s2 = eventuallyPrev (s2 ==> (alwaysBeen s1))
+\end{lstlisting}
+This is not the standard past-time \emph{since}. \code{alwaysBeen s1} requires \code{s1} to have held at every step
+since the start of the run, not since the step where \code{s2} held; and \code{s2 ==> \ldots} is true at every step
+at which \code{s2} is false, so \code{eventuallyPrev} becomes true almost immediately. As a result, the antecedent of
+the ``until'' requirements was true at nearly every step, and their monitors fired on safe steps.
+
+VeriShield corrects the generated specification before Copilot compiles it. It removes \code{since} from the import
+of \code{Copilot.Library.PTLTL} and inserts the standard definition:
+\begin{lstlisting}[language=Haskell]
+-- VeriShield patch: standard past-time "since" (FRET / NuSMV semantics)
+since :: Stream Bool -> Stream Bool -> Stream Bool
+since p q = r
+  where
+    r = q || (p && ([False] ++ r))
+\end{lstlisting}
+This follows the recurrence $S_i = q_i \vee (p_i \wedge S_{i-1})$ with $S_{-1} = \text{false}$. Ogma's original
+output is kept next to the patched file for inspection. After the correction, the monitors and the independent
+evaluator agreed on 100\% of 15{,}660 targeted step checks, and on 99.99\% of 3.8 million checks in the full
+evaluation.
+
+\section{Latency Measurement}
+The harness measures the time of \code{shield\_step} (monitors plus Shield) at every step with the Windows
+high-resolution performance counter, and prints it with the outputs. The evaluation reports the mean, the
+99th percentile and the maximum over all steps.
+
+\section{Evaluation Procedure}
+The Shield evaluation (\code{shield/evaluate.py}) builds the shielded program for the original controller and for
+each of the 38 killed mutants, reusing the same monitors. Each program is run on the 221 traces; because Copilot's
+generated code has no reset function, each trace runs in its own process, eight at a time. For each program and
+trace it records:
+\begin{itemize}
+  \item the \emph{raw} outputs (what the controller wanted) and the \emph{released} outputs (after the Shield);
+  \item for each requirement, whether it is violated on the raw trace and on the released trace;
+  \item at each step, which monitors fired, compared with the independent evaluator on the raw trace;
+  \item the time per step.
+\end{itemize}
+The block rate is the share of (requirement, trace) violations on raw outputs that no longer appear on released
+outputs. The results are in Chapter~\ref{ch:results}.

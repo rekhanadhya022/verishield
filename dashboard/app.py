@@ -218,7 +218,8 @@ def tone_for(rate, good: float = 0.9, ok: float = 0.6) -> str:
 
 
 def page_overview() -> None:
-    header("VeriShield", "Offline requirements-to-runtime assurance · NASA FRET · Copilot · Ogma · local LLM")
+    header("VeriShield", "Offline requirements-to-runtime assurance for all kinds of aircraft software "
+                         "(fixed-wing, rotary-wing, manned and UAV) · NASA FRET · Copilot · Ogma · local LLM")
 
     ev = latest("srs2fret_")
     ev_s = json.loads(ev.read_text(encoding="utf-8"))["summary"] if ev else None
@@ -306,10 +307,10 @@ def page_requirements() -> None:
                     st.session_state.srs_text = (pdf_text(data) if up.name.lower().endswith(".pdf")
                                                  else data.decode("utf-8", errors="replace"))
                     st.session_state.reference = {}
-            st.session_state.component = st.text_input("Component", st.session_state.get("component", "UAV"))
+            st.session_state.component = st.text_input("Component", st.session_state.get("component", "aircraft"))
             st.session_state.srs_text = st.text_area(
                 "Requirements — one per line", st.session_state.get("srs_text", ""), height=210,
-                placeholder="The altitude of the UAV shall never exceed 120 metres.")
+                placeholder="The altitude of the aircraft shall never exceed 120 metres.")
         with right:
             eyebrow("Variables")
             st.caption("The LLM may only use these names. Descriptions help it choose correctly.")
@@ -757,6 +758,132 @@ def page_shield() -> None:
                      min_value=0, max_value=int(max(1, rows["raw_violations"].max())), format="%d")})
 
 
+CHAT_SYSTEM = """You are the VeriShield assistant. You answer questions from engineers about the VeriShield
+project, its requirements and its measured results. Answer in short, clear sentences.
+Use ONLY the facts in the PROJECT CONTEXT below. If the answer is not in the context, say that you do not know.
+Never invent numbers. When you give a number, say which result it comes from.
+
+VeriShield is an offline requirements-to-runtime assurance loop for the flight software of all kinds of aircraft:
+fixed-wing and rotary-wing, manned and unmanned (UAVs), civil and military. It is not limited to drones. It joins NASA FRET,
+Copilot and Ogma with a local LLM (Qwen2.5-Coder-7B via Ollama), and runs natively on Windows.
+Stages: (1) SRS -> FRETish with the local LLM, validated by NASA FRET; (2) NASA FRET formalises requirements into
+past-time temporal logic; (3) requirement-code check: runs the C code on 221 input traces and evaluates each
+formula at every step; (4) NASA Ogma generates Copilot C99 monitors; (5) Shield: when a monitor fires, the unsafe
+output is blocked and a fallback value is applied in the same step, emergency requirements have priority;
+(6) feedback loop: ranks the faulty code line, minimises a regression test, proposes a fix (LLM or template
+repair) validated against all requirements, or a requirement correction only for a true conflict.
+Nothing is applied without engineer approval.
+Findings: LM-001 conflicts with LM-009 when start and emergency are pressed together; Ogma maps FRET's since (S)
+to Copilot's since, which has a different meaning, and VeriShield patches it; 17 undetected faults show that the
+requirements say only "when X do Y" and never "do Y only when X"."""
+
+
+@st.cache_data(ttl=60)
+def chat_context() -> str:
+    parts = []
+    def load(prefix):
+        f = latest(prefix)
+        return (json.loads(f.read_text(encoding="utf-8")), f.name) if f else (None, None)
+
+    d, n = load("srs2fret_")
+    if d:
+        s = d["summary"]
+        parts.append(f"SRS->FRETish ({n}): n={s['n']}, accepted by FRET {pct(s.get('fret_valid_rate'))}, "
+                     f"same formula {pct(s.get('formula_match_rate'))}, exact text {pct(s.get('exact_rate'))}, "
+                     f"mean {s.get('mean_seconds', 0):.1f}s per requirement. Per project: "
+                     + "; ".join(f"{p}: n={v['n']}, valid {pct(v['valid_rate'])}, formula "
+                                 f"{pct(v.get('formula_match_rate'))}" for p, v in s["per_project"].items()))
+    d, n = load("reqcode_")
+    if d:
+        bad = sorted({m["reqid"] for m in d["mismatches"]})
+        parts.append(f"Requirement-code check ({n}): target {d['target']}, {d['requirements']} requirements, "
+                     f"{d['traces']} traces, {d['steps']} steps, requirements with mismatch: {bad or 'none'}.")
+    d, n = load("mutation_")
+    if d:
+        parts.append(f"Fault seeding ({n}): {d['mutants']} mutants, killed {d['killed']}, survived {d['survived']}, "
+                     f"equivalent {d['equivalent']}, invalid {d['invalid']}, detection rate {pct(d['detection_rate'])}.")
+    d, n = load("shield_")
+    if d:
+        lat = d.get("latency_ns") or {}
+        parts.append(f"Shield ({n}): {d['versions']} program versions x {d['traces']} traces, block rate "
+                     f"{pct(d['block_rate'])} ({d['blocked']}/{d['raw_violations']}), all unblocked violations are "
+                     f"the LM-001 conflict; monitor agreement {d['monitor_agreement']:.2%}; latency mean "
+                     f"{lat.get('mean', 0):.0f} ns, p99 {lat.get('p99', 0)} ns.")
+    d, n = load("localize_")
+    if d and "exact_line_excluding_deletions" in d:
+        a, b = d["exact_line"], d["exact_line_excluding_deletions"]
+        parts.append(f"Fault localisation ({n}): all faults top-1 {pct(a['top1'])}, top-3 {pct(a['top3'])}; "
+                     f"excluding deleted statements top-1 {pct(b['top1'])}, top-3 {pct(b['top3'])}.")
+    d, n = load("fix_")
+    if d:
+        parts.append(f"Fix proposals ({n}): n={d['n']} killed mutants, valid code fix {pct(d['valid_code_fix_rate'])} "
+                     f"(LLM {d['by_llm']}, template {d['by_template']}), requirement fix {d['requirement_fix']}, "
+                     f"no valid fix {d['no_valid_fix']}, regression test {d['mean_regression_steps']:.1f} steps on average.")
+    reqs = [r for r in dataset.load_all() if r.project == "Liquid_mixer"]
+    parts.append("Liquid Mixer requirements (FRETish): "
+                 + " | ".join(f"{r.reqid}: {r.fulltext}" for r in sorted(reqs, key=lambda r: r.reqid)))
+    acc = load_accepted()
+    if acc:
+        parts.append("Engineer-accepted requirements: " + " | ".join(f"{a['id']}: {a['fretish']}" for a in acc[-15:]))
+    return "\n".join(parts)
+
+
+def page_chat() -> None:
+    header("Assistant", "Ask questions about VeriShield, its requirements and its results. Runs on the local "
+                        "LLM; no data leaves this PC.")
+    if "chat" not in st.session_state:
+        st.session_state.chat = []
+
+    c1, c2 = st.columns([4, 1])
+    c1.caption(f"Model {converter.DEFAULT_MODEL} · answers use only the project context and the latest results. "
+               "The assistant can be wrong: check important answers against the Evaluation page.")
+    if c2.button("Clear chat", icon=":material/delete:", width="stretch"):
+        st.session_state.chat = []
+        st.rerun()
+
+    if not st.session_state.chat:
+        eyebrow("Try asking")
+        examples = ["What problem does VeriShield solve?",
+                    "Why does LM-001 fail?",
+                    "What is the Shield block rate and why is it not 100%?",
+                    "What was wrong with the since operator?"]
+        cols = st.columns(len(examples))
+        for col, q in zip(cols, examples):
+            if col.button(q, width="stretch"):
+                st.session_state.pending_q = q
+                st.rerun()
+
+    for m in st.session_state.chat:
+        with st.chat_message(m["role"]):
+            st.markdown(m["content"])
+
+    question = st.chat_input("Ask about requirements, results, the Shield, the feedback loop ...")
+    question = question or st.session_state.pop("pending_q", None)
+    if not question:
+        return
+    st.session_state.chat.append({"role": "user", "content": question})
+    with st.chat_message("user"):
+        st.markdown(question)
+
+    messages = [{"role": "system", "content": CHAT_SYSTEM + "\n\nPROJECT CONTEXT:\n" + chat_context()}]
+    messages += st.session_state.chat[-10:]
+    with st.chat_message("assistant"):
+        try:
+            import ollama
+
+            def stream():
+                for chunk in ollama.chat(model=converter.DEFAULT_MODEL, messages=messages, stream=True,
+                                         options={"temperature": 0.2, "num_ctx": 8192}):
+                    yield chunk["message"]["content"]
+
+            answer = st.write_stream(stream())
+        except Exception as e:
+            answer = f"The local LLM is not reachable. Start the Ollama app and try again. ({e.__class__.__name__})"
+            st.error(answer)
+    st.session_state.chat.append({"role": "assistant", "content": answer})
+    audit("chat", question=question[:200])
+
+
 def page_planned(title: str, subtitle: str, items: list[str]) -> None:
     header(title, subtitle)
     st.markdown('<div class="vs-card">' + "".join(
@@ -780,7 +907,7 @@ def page_audit() -> None:
 
 with st.sidebar:
     st.markdown(f'<div style="font-weight:650;font-size:1.05rem;color:{INK}">VeriShield</div>'
-                f'<div class="vs-note">Offline · air-gapped</div>', unsafe_allow_html=True)
+                f'<div class="vs-note">Offline · air-gapped · all aircraft types</div>', unsafe_allow_html=True)
 
 pages = {
     "Workflow": [
@@ -789,6 +916,7 @@ pages = {
         st.Page(page_codecheck, title="Code check", icon=":material/rule:", url_path="codecheck"),
         st.Page(page_shield, title="Monitors & Shield", icon=":material/security:", url_path="shield"),
         st.Page(page_feedback, title="Feedback", icon=":material/sync:", url_path="feedback"),
+        st.Page(page_chat, title="Assistant", icon=":material/chat:", url_path="assistant"),
     ],
     "Records": [
         st.Page(page_evaluation, title="Evaluation", icon=":material/analytics:", url_path="evaluation"),

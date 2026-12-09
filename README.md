@@ -3,6 +3,13 @@
 An offline requirements-to-runtime assurance loop. It joins NASA FRET, Copilot
 and Ogma with a local LLM. It runs natively on Windows with no internet after setup.
 
+**Scope: all kinds of aircraft.** VeriShield is for aircraft flight software in general —
+fixed-wing and rotary-wing, manned and unmanned (UAVs), civil and military — and for any
+rule-based control software whose requirements can be written as "when X, the system shall Y".
+It is not limited to drones. The method is demonstrated on NASA FRET's example requirements
+(autopilot, Lockheed Martin flight-control challenges, Liquid Mixer controller); use on a
+certified aircraft programme still needs tool qualification and integration testing.
+
 Plan: [docs/idea.md](docs/idea.md).
 
 ## Pipeline

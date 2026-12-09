@@ -1,0 +1,87 @@
+\chapter{Engineer Dashboard}
+\label{ch:dashboard}
+
+The dashboard is the single place where an engineer uses VeriShield. It is a local web application built with
+Streamlit (\code{dashboard/app.py}) and is opened at \code{http://localhost:8501}. It needs no internet connection
+and stores all data in the project folder. This chapter describes its design and each of its pages.
+
+\section{Design Principles}
+\begin{itemize}
+  \item \textbf{Show the evidence, not only the verdict.} Every result is shown with the data behind it: the formula
+        behind a FRETish sentence, the input trace behind a mismatch, the ranking behind a proposed fix.
+  \item \textbf{The engineer decides.} Accept, approve and reject buttons are the only way requirements and code are
+        changed, and each decision is logged.
+  \item \textbf{Calm, readable presentation.} A neutral grey and slate-blue palette with a small number of status
+        colours: green for satisfactory results, amber for partial results, red for problems. Monochrome icons are
+        used for navigation.
+  \item \textbf{Honest labels.} Pages for functions that are not available say so; measured values are labelled with
+        their sample size and the result file they come from.
+\end{itemize}
+
+\section{Pages}
+\subsection{Overview}
+Shows four summary tiles (tools ready, accepted formal requirements, share of LLM outputs accepted by FRET, and
+requirements with a code mismatch), the six pipeline stages with their status, the status of every tool on the
+workstation (local LLM, FRET formaliser, C compiler, GHC, Ogma), and the most recent actions from the audit log.
+
+\subsection{Requirements}
+Has three tabs.
+\begin{description}
+  \item[Input.] The engineer chooses the source of requirements: typed text, an uploaded SRS (PDF or text, from which
+        sentences containing ``shall'' or ``must'' are extracted) or a FRET example project. The component name and
+        a table of variables (name, type, role, description) can be edited. A button converts all requirements with
+        the local LLM, with a progress bar.
+  \item[Review.] Each requirement is shown in a card with its plain text, the FRETish line (editable), the past-time
+        and future-time formulas from NASA FRET or the error, the reference requirement for FRET examples, and the
+        LLM's earlier attempts. Accept and Reject buttons record the decision; Accept is disabled while the text is
+        not valid.
+  \item[Accepted.] Lists the accepted formal requirements and allows them to be exported as JSON.
+\end{description}
+
+\subsection{Code check}
+The engineer selects a target and the number, length and seed of random traces, and runs the check. The page shows
+the number of requirements, traces and steps checked and the number of requirements with a mismatch, then a table
+with one row per requirement. For each mismatch, it shows the requirement and a grid of all signals over the steps
+before the failure, with the failing step framed, so that the cause can be seen directly.
+
+\subsection{Monitors \& Shield}
+Shows the fallback table (requirement, Copilot handler, fallback, priority and per-step monitor formula) for review,
+a button that runs Ogma and Copilot and compiles the shielded program, the first lines of the generated Copilot
+monitor, and the latest Shield evaluation: violations blocked, agreement between Copilot and the independent
+checker, time per step and per-version results.
+
+\subsection{Feedback}
+The engineer selects a target and a violated requirement and may upload a different version of the controller
+source (for example, a faulty one). The Analyse button runs the complete feedback loop. The page then shows the
+ranked code lines with scores, the regression test as a grid, the proposed code change as a coloured diff or the
+proposed requirement correction, all attempts with the reasons for rejection, and Approve and Reject buttons with a
+note field. Earlier proposals can be selected and reviewed.
+
+\subsection{Evaluation}
+Shows the SRS$\rightarrow$FRETish results (validity, formula match, exact match, time per requirement, match rate per
+part of the sentence, results per project and every row), and the fault-seeding results (detection rate and the
+mutants per status, with filters).
+
+\subsection{Audit log}
+Lists every recorded action, newest first, with a filter by action type: conversions, accepted and rejected
+requirements, code checks, Shield builds, created proposals and decisions.
+
+\section{Data Stored by the Dashboard}
+\begin{table}[h]
+\centering
+\caption{Files written by the dashboard.}
+\begin{tabularx}{\textwidth}{l L}
+\toprule
+\textbf{File} & \textbf{Content}\\
+\midrule
+\code{data/accepted\_requirements.json} & Accepted requirements with FRETish, formula and time\\
+\code{data/proposals/*.json} & One file per feedback proposal, including the decision\\
+\code{data/backups/} & Source files before an approved code fix\\
+\code{data/audit.jsonl} & One JSON line per action\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Starting the Dashboard}
+The script \code{run\_demo.ps1} checks that Ollama is running, builds the monitors and the Shield, opens the
+browser and starts the dashboard. Appendix~\ref{app:demo} gives the demonstration procedure step by step.
